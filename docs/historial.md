@@ -43,6 +43,7 @@ Qué se hizo, en qué orden y **por qué**. Útil para personas y para herramien
 | 01-12 | **Recordatorios, el tiempo y el fútbol** | Recordatorios 100 % locales. El tiempo con Open-Meteo (sin clave). Fútbol con football-data.org (clave gratuita). **Descartado: la búsqueda general con Gemini**, porque el grounding con Google Search solo está en el plan de pago (comprobado el 01-12-2026) y no cumple la regla del 100 % gratis |
 | 01-12 | **Probada y descartada: la búsqueda web de Ollama** | Pide solo una cuenta gratuita, pero con una clave válida la primera búsqueda devolvió 402: "Add usage credits to use web search". No tiene cupo gratuito y no cumple la regla del 100 % gratis. No hubo cobro: la cuenta se creó sin tarjeta, a propósito |
 | 01-12 | **Buscador gratuito**: `ddgs` + noticias RSS en español + Wikipedia, resumido por el modelo local | Sin cuenta ni clave. Las noticias, primero por RSS (medios en español); la web, por `ddgs` con el texto de las 2 primeras páginas. Si `ddgs` (no oficial) falla, Wikipedia + RSS. SearXNG queda como opción si algún día hay Docker |
+| 01-12 | **Satélites y telemetría en el panel** | Ver de un vistazo cómo va el PC (CPU, gráfica, VRAM, RAM) y qué dispositivos están conectados, desde casa o por Tailscale. La consola del panel también manda texto por `/consulta`: no se añadió ningún endpoint de acciones |
 
 ## Pendiente
 

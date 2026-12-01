@@ -27,13 +27,14 @@ La interfaz, los mensajes, los comentarios y la documentación están **en espa�
 | `puente/dispositivos.py` | Tokens por dispositivo (solo se guarda su huella SHA-256), vinculación con código de 6 cifras y revocación |
 | `puente/centro/index.html` | Centro de mando (HTML/CSS/JS sin dependencias). La nebulosa es un canvas y sirve de push-to-talk. El puente sustituye `__NOMBRE__` y `__PUERTO_HTTPS__` al servirlo |
 | `puente/centro/panel.html` | Panel táctil para tablet o móvil (`/panel`, app aparte con `manifest-panel.webmanifest`). Lee `/api/panel` (solo lectura: luces, música, juegos, apps) y **manda las órdenes como texto por `/consulta`**: pasan por las mismas reglas, confirmaciones y auditoría que la voz. No añadas endpoints que ejecuten acciones directamente |
+| `puente/satelites.py` | Qué dispositivos hablan con el puente: se registra cada petición autenticada que no sea del propio PC (en `_permitido`), con su vía (`fuera` = Tailscale 100.64.0.0/10, `casa` = LAN) y la hora. Persiste en `~/.openjarvis/satelites.json` (máx. una escritura por dispositivo y minuto). Los revocados no aparecen. Va en `/api/panel` como `satelites`; la telemetría (CPU en un hilo propio, GPU/VRAM con nvidia-smi, RAM) va en `/api/estado` |
 | `puente/centro/nebulosa.js` | La nebulosa (canvas), compartida por el centro de mando y el panel. `crearNebulosa(canvas).tinte([r,g,b])` cambia su color |
 | `pc/nebulous-inicio.ps1` | Arranque unificado (Ollama + puente + consola) dentro de un Job Object que lo apaga todo al cerrar la ventana |
 | `pc/crear_certificados.ps1` | CA local con Name Constraints (solo la /24 del PC) y certificado del PC. La clave de la CA se borra al terminar |
 | `movil/nodo_nebulous.py` | Cliente de Termux para Android (solo stdlib) |
 | `skills/modo-gaming/` | Skill de OpenJarvis: libera la GPU y enruta a la nube, o lo restaura |
 
-Los datos de ejecución **no están en el repo**. Viven en `%USERPROFILE%\.openjarvis\`: `puente.token`, `dispositivos.json`, `*.dpapi`, `https/`, `logs/`, `config.toml`, `SOUL.md`.
+Los datos de ejecución **no están en el repo**. Viven en `%USERPROFILE%\.openjarvis\`: `puente.token`, `dispositivos.json`, `satelites.json`, `*.dpapi`, `https/`, `logs/`, `config.toml`, `SOUL.md`.
 
 ## Reglas de seguridad (no negociables)
 
@@ -62,6 +63,7 @@ $py = "C:\Proyectos\OpenJarvis\.venv\Scripts\python.exe"
 & $py tests\probar_acciones.py      # 53 frases con resultado esperado, en modo simulado: no ejecuta nada real
 & $py tests\probar_tailscale.py     # logica de Tailscale con tailscale.exe simulado
 & $py tests\probar_info.py          # fechas en español, recordatorios, tiempo y fútbol (APIs simuladas)
+& $py tests\probar_satelites.py     # registro de satélites: vía, en línea, revocados (archivo temporal)
 uvx ruff check . --select F,E9      # nombres sin definir, imports sin usar
 ```
 Para probar el puente sin tocar el de verdad, arráncalo en otros puertos: `$env:OJ_PUENTE_PUERTO=8766; $env:OJ_PUENTE_PUERTO_HTTPS=8444; $env:OJ_ACCIONES_SIMULAR=1`.

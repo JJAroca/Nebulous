@@ -95,6 +95,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import acciones  # noqa: E402  lista cerrada de acciones sobre el PC (puente/acciones.py)
 import dispositivos  # noqa: E402  tokens por dispositivo + vinculacion con codigo (puente/dispositivos.py)
+import satelites  # noqa: E402  ultima conexion de cada dispositivo (puente/satelites.py)
 
 # Proteccion del token: 5 fallos en 10 min desde una IP -> esa IP queda bloqueada 15 min.
 FALLOS_MAX, FALLOS_VENTANA, BLOQUEO_S = 5, 600, 900
@@ -227,6 +228,20 @@ def _log(msg: str) -> None:
 
 
 _cache_estado: dict = {"ts": 0.0, "datos": {}}
+_cpu: dict = {"uso": None}
+
+
+def _medir_cpu() -> None:
+    """Uso de CPU medido en ventanas de 2 s en un hilo propio (medirlo entre peticiones daba 0)."""
+    try:
+        import psutil
+    except ImportError:
+        return
+    while True:
+        _cpu["uso"] = round(psutil.cpu_percent(interval=2))
+
+
+threading.Thread(target=_medir_cpu, daemon=True, name="cpu").start()
 
 
 def _estado_sistema() -> dict:
@@ -241,13 +256,23 @@ def _estado_sistema() -> dict:
                            for m in json.loads(r.read()).get("models", [])]
         except OSError:
             pass
-    vram = None
+    vram, gpu = None, None
     try:
-        out = subprocess.run(["nvidia-smi", "--query-gpu=memory.used,memory.total",
+        out = subprocess.run(["nvidia-smi", "--query-gpu=memory.used,memory.total,utilization.gpu,temperature.gpu",
                               "--format=csv,noheader,nounits"], capture_output=True, text=True,
                              timeout=3, creationflags=subprocess.CREATE_NO_WINDOW).stdout.strip()
-        usada, total = (int(x) for x in out.splitlines()[0].split(","))
+        usada, total, uso, temp = (int(float(x)) for x in out.splitlines()[0].split(","))
         vram = {"usada_mb": usada, "total_mb": total}
+        gpu = {"uso": uso, "temp": temp}
+    except Exception:
+        pass
+    cpu, ram = None, None
+    try:
+        import psutil
+
+        cpu = _cpu["uso"]
+        vm = psutil.virtual_memory()
+        ram = {"uso": round(vm.percent), "usada_gb": round(vm.used / 2**30, 1), "total_gb": round(vm.total / 2**30, 1)}
     except Exception:
         pass
     consola = False
@@ -257,7 +282,7 @@ def _estado_sistema() -> dict:
     except OSError:
         pass
     datos = {
-        "ollama": vivo, "modelos": modelos, "vram": vram, "consola_web": consola,
+        "ollama": vivo, "modelos": modelos, "vram": vram, "gpu": gpu, "cpu": cpu, "ram": ram, "consola_web": consola,
         "gaming": GAMING_STATE.exists(), "whisper_listo": _whisper is not None,
         "fuera_de_casa": TAILSCALE["url"] if TAILSCALE else None,
         "preparando": list(_preparando), "oido": _dispositivo_whisper(),
@@ -677,6 +702,7 @@ class Handler(BaseHTTPRequestHandler):
         self.dispositivo = str(ip) if nombre == "principal" else nombre
         if not ip.is_loopback and str(ip) != IP_PC:
             _telefono.update(ip=str(ip), ts=time.time())  # tablet/telefono: ultimo contacto
+            satelites.registrar(None if nombre == "principal" else nombre, str(ip), self.headers.get("User-Agent", ""))
         return True
 
     def _bloqueada(self) -> bool:
@@ -930,7 +956,8 @@ def _datos_panel() -> dict:
     return {"nombre": NOMBRE, "gaming": GAMING_STATE.exists(), "luces": luces.estado(),
             "musica": spotify.ahora(), "spotify_conectado": spotify.conectado(),
             "juegos": lista_juegos, "apps": apps,
-            "recordatorios": recordatorios.proximos()[:3], "avisos": recordatorios.recientes(600)}
+            "recordatorios": recordatorios.proximos()[:3], "avisos": recordatorios.recientes(600),
+            "satelites": satelites.lista(dispositivos._leer())}
 
 
 def _notificar_windows(titulo: str, texto: str) -> None:

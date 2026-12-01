@@ -77,12 +77,40 @@
   main {
     display: grid; gap: 0;
     grid-template-columns: minmax(280px, 340px) minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "voz luces musica" "jugar jugar jugar" "abrir abrir atajos";
+    grid-template-areas: "voz luces musica" "sistema sistema actividad" "jugar jugar jugar" "abrir abrir atajos";
   }
   section { padding: 22px 26px; min-width: 0; }  /* min-width: la tira de juegos no debe ensanchar la columna */
   section + section { border-left: 1px solid rgba(201,164,92,.16); }
-  .jugar, .abrir, .atajos { border-left: 0 !important; border-top: 1px solid rgba(201,164,92,.16); }
-  .atajos { border-left: 1px solid rgba(201,164,92,.16) !important; }
+  .jugar, .abrir, .atajos, .sistema, .actividad { border-left: 0 !important; border-top: 1px solid rgba(201,164,92,.16); }
+  .atajos, .actividad { border-left: 1px solid rgba(201,164,92,.16) !important; }
+  .sistema { grid-area: sistema; } .actividad { grid-area: actividad; }
+
+  /* Instrumentos: lectura grande y una aguja fina debajo (latón; granate si va al límite) */
+  .instrumentos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 22px; margin-bottom: 20px; }
+  .instrumento b { display: block; font-weight: 300; font-size: 40px; line-height: 1; font-stretch: 75%;
+                   font-variant-numeric: tabular-nums; }
+  .instrumento b small { font-size: 18px; color: var(--pergamino-2); margin-left: 2px; }
+  .instrumento span { display: block; font-size: 14px; color: var(--pergamino-2); margin: 4px 0 6px; }
+  .instrumento i { display: block; height: 4px; border-radius: 2px; background: #2A3B57; overflow: hidden; }
+  .instrumento i::after { content: ""; display: block; height: 100%; width: var(--nivel, 0%); background: var(--laton);
+                          transition: width .8s ease; }
+  .instrumento.alto i::after { background: var(--granate); }
+  .instrumento.alto b { color: #E59A8F; }
+  .satelites { display: grid; gap: 10px; }
+  .satelite { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 12px; font-size: 16px; }
+  .satelite .via { color: var(--pergamino-2); font-size: 14px; white-space: nowrap; }
+  .satelite .nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Actividad y consola */
+  .registro { list-style: none; margin: 0 0 14px; padding: 0; max-height: 210px; overflow-y: auto; font-size: 14px; }
+  .registro li { display: grid; grid-template-columns: 64px 1fr; gap: 10px; padding: 3px 0; color: var(--pergamino-2); }
+  .registro li time { font-variant-numeric: tabular-nums; color: #6E7A8C; }
+  .registro li.nuevo { color: var(--pergamino); }
+  .consola { display: flex; gap: 10px; }
+  .consola input { flex: 1; min-width: 0; min-height: 52px; background: rgba(15,27,45,.8); border: 1px solid var(--tinta-2);
+                   border-radius: 12px; padding: 0 14px; color: var(--pergamino); font: inherit; }
+  .consola button { min-height: 52px; padding: 0 20px; border-radius: 12px; border: 0; background: var(--laton);
+                    color: var(--noche); font-weight: 600; }
   .voz { grid-area: voz; } .luces { grid-area: luces; } .musica { grid-area: musica; }
   .jugar { grid-area: jugar; } .abrir { grid-area: abrir; } .atajos { grid-area: atajos; }
   h2 { margin: 0 0 16px; font-weight: 300; font-size: 26px; font-stretch: 75%; color: var(--laton);
@@ -177,7 +205,11 @@
     .barra::-webkit-scrollbar { display: none; }
     .barra > * { flex: none; }
     .discreto { padding: 7px 12px; font-size: 14px; }
-    main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "voz" "luces" "musica" "jugar" "abrir" "atajos"; }
+    main { grid-template-columns: minmax(0, 1fr);
+           grid-template-areas: "voz" "luces" "musica" "sistema" "actividad" "jugar" "abrir" "atajos"; }
+    .actividad { border-left: 0 !important; }
+    .instrumentos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .instrumento b { font-size: 34px; }
     section { padding: 20px 18px; }
     section + section { border-left: 0; border-top: 1px solid rgba(201,164,92,.16); }
     .atajos { border-left: 0 !important; }
@@ -235,6 +267,28 @@
       <input type="range" id="volumen" min="0" max="100" step="5" value="50">
       <span class="lectura-grande" id="volumen-v">50</span>
     </div>
+  </section>
+
+  <section class="sistema" aria-labelledby="t-sistema">
+    <h2 id="t-sistema">Sistema</h2>
+    <div class="instrumentos" aria-live="off">
+      <div class="instrumento" id="ins-cpu"><b>–<small>%</small></b><span>Procesador</span><i></i></div>
+      <div class="instrumento" id="ins-gpu"><b>–<small>%</small></b><span>Gráfica</span><i></i></div>
+      <div class="instrumento" id="ins-temp"><b>–<small>°C</small></b><span>Temp. gráfica</span><i></i></div>
+      <div class="instrumento" id="ins-vram"><b>–<small>GB</small></b><span>Memoria gráfica</span><i></i></div>
+      <div class="instrumento" id="ins-ram"><b>–<small>%</small></b><span>Memoria RAM</span><i></i></div>
+    </div>
+    <h2 id="t-satelites">Satélites</h2>
+    <div class="satelites" id="satelites"><span class="vacio">Ningún dispositivo ha hablado con el PC todavía.</span></div>
+  </section>
+
+  <section class="actividad" aria-labelledby="t-actividad">
+    <h2 id="t-actividad">Actividad</h2>
+    <ol class="registro" id="registro" aria-live="polite"></ol>
+    <form class="consola" id="consola">
+      <input id="consola-in" autocomplete="off" placeholder="Escríbele a __NOMBRE__…" aria-label="Mensaje para __NOMBRE__">
+      <button>Enviar</button>
+    </form>
   </section>
 
   <section class="jugar" aria-labelledby="t-jugar">
@@ -478,6 +532,64 @@
     const activar = $("gaming").getAttribute("aria-checked") !== "true";
     orden(activar ? "activa el modo gaming" : "desactiva el modo gaming", { boton: $("gaming") });
   });
+  // ---------- Sistema: instrumentos ----------
+  function instrumento(id, valor, nivel, alto) {
+    const el = $(id), b = el.querySelector("b");
+    b.firstChild.textContent = valor == null ? "–" : valor;
+    el.style.setProperty("--nivel", nivel == null ? "0%" : Math.min(100, nivel) + "%");
+    el.classList.toggle("alto", !!alto);
+  }
+  function pintarSistema(e) {
+    instrumento("ins-cpu", e.cpu, e.cpu, e.cpu >= 90);
+    instrumento("ins-gpu", e.gpu?.uso, e.gpu?.uso, e.gpu?.uso >= 95);
+    instrumento("ins-temp", e.gpu?.temp, e.gpu ? (e.gpu.temp / 90) * 100 : null, e.gpu?.temp >= 80);
+    const vr = e.vram ? (e.vram.usada_mb / 1024) : null;
+    instrumento("ins-vram", vr == null ? null : vr.toFixed(1), e.vram ? (e.vram.usada_mb / e.vram.total_mb) * 100 : null,
+                e.vram && e.vram.usada_mb / e.vram.total_mb > 0.92);
+    instrumento("ins-ram", e.ram?.uso, e.ram?.uso, e.ram?.uso >= 90);
+  }
+
+  // ---------- Satelites ----------
+  const haceTexto = (s) => s == null ? "aún no ha hablado" : s < 60 ? "ahora" : s < 3600 ? `hace ${Math.round(s / 60)} min`
+    : s < 86400 ? `hace ${Math.round(s / 3600)} h` : `hace ${Math.round(s / 86400)} d`;
+  function pintarSatelites(lista) {
+    if (!lista.length) return;
+    $("satelites").replaceChildren(...lista.map((s) => {
+      const fila = document.createElement("div"); fila.className = "satelite";
+      const p = document.createElement("span"); p.className = "piloto" + (s.en_linea ? " on" : "");
+      const n = document.createElement("span"); n.className = "nombre"; n.textContent = s.nombre;
+      const v = document.createElement("span"); v.className = "via";
+      v.textContent = [s.via === "fuera" ? "fuera de casa" : s.via === "casa" ? "en casa" : "", haceTexto(s.hace_s)]
+        .filter(Boolean).join(" · ");
+      fila.append(p, n, v); return fila;
+    }));
+  }
+
+  // ---------- Actividad y consola ----------
+  let ultimoEvento = 0;
+  async function actividad() {
+    if (!esLocal && !token) return;
+    try {
+      const { eventos } = await json("/api/actividad?desde=" + ultimoEvento);
+      const ol = $("registro");
+      ol.querySelectorAll(".nuevo").forEach((li) => li.classList.remove("nuevo"));
+      for (const ev of eventos) {
+        ultimoEvento = ev.id;
+        const li = document.createElement("li"); li.className = "nuevo";
+        const t = document.createElement("time"); t.textContent = ev.hora;
+        const s = document.createElement("span"); s.textContent = ev.texto;   // texto del registro: nunca como HTML
+        li.append(t, s); ol.appendChild(li);
+      }
+      while (ol.children.length > 40) ol.firstChild.remove();
+      if (eventos.length) ol.scrollTop = ol.scrollHeight;
+    } catch (err) {}
+  }
+  $("consola").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const t = $("consola-in").value.trim(); if (!t) return;
+    $("consola-in").value = ""; orden(t, { boton: $("consola").querySelector("button") });
+  });
+
   async function refrescar() {
     if (!esLocal && !token) return;
     try {
@@ -485,6 +597,7 @@
       pintarListas(d); pintarMusica(d.musica, d.spotify_conectado); pintarRecordatorios(d.recordatorios || [], d.avisos || []);
       if (d.luces.configuradas) pintarLuces(d.luces); else document.querySelector(".luces").hidden = true;
       $("gaming").setAttribute("aria-checked", String(d.gaming));
+      pintarSistema(e); pintarSatelites(d.satelites || []);
       const prep = e.preparando || [];
       $("piloto-modelo").className = "piloto " + (d.gaming ? "alerta" : e.ollama ? "on" : "");
       $("texto-modelo").textContent = prep.length ? "Preparándose…" : d.gaming ? "Modo gaming" : e.ollama ? "Listo" : "Modelo apagado";
@@ -573,6 +686,7 @@
     else if (!token) pedirAcceso();
     pintarLuces({});
     refrescar(); setInterval(refrescar, 5000);
+    actividad(); setInterval(actividad, 3000);
     if (localStorage.getItem("panel_vigilia") === "1") vigilia(true);
   })();
 })();

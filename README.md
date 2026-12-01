@@ -38,6 +38,7 @@ Nebulous es una capa propia construida sobre [OpenJarvis](https://github.com/ope
 | **Fútbol** | "¿Cuándo juega el Barça?": fecha, hora y rival, y se ofrece a recordártelo media hora antes (football-data.org, clave gratuita) |
 | **Búsqueda en internet** | "Busca en internet quién ganó el último Gran Premio", "últimas noticias del Barça", "averigua quién es…". Gratis y sin cuenta: metabuscador libre `ddgs` y, de respaldo, noticias RSS en español + Wikipedia. **Tu modelo local** redacta la respuesta y cita las fuentes |
 | **Panel táctil** | `/panel`: tablet o móvil como panel de control, con luces (gemas de color y brillo), música (portada de Spotify y volumen), juegos y apps a un toque, y la nebulosa para hablar. Todo el panel toma el color de tus luces |
+| **Sistema y satélites** | En el panel: CPU, gráfica (uso y temperatura), VRAM y RAM del PC; tus dispositivos con su última conexión y si entran desde casa o por Tailscale; el registro de actividad y una consola para escribirle |
 
 ## Seguridad, en resumen
 
