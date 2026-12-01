@@ -215,6 +215,31 @@ def que_suena() -> str:
     return f"Está sonando {it['name']} de {', '.join(a['name'] for a in it.get('artists', []))}."
 
 
+_ahora_cache: dict = {"ts": 0.0, "datos": None}
+
+
+def ahora() -> dict | None:
+    """Lo que suena, para el panel: titulo, artista, portada (URL de Spotify) y si esta en pausa.
+    Cache de 5 s para no gastar cuota de la API. None si no esta conectado o no suena nada."""
+    if time.time() - _ahora_cache["ts"] < 5:
+        return _ahora_cache["datos"]
+    datos = None
+    if conectado():
+        try:
+            d = _api("GET", "/me/player/currently-playing")
+            if d and d.get("item"):
+                it = d["item"]
+                imagenes = sorted((it.get("album") or {}).get("images", []), key=lambda i: i.get("width") or 0)
+                portada = next((i["url"] for i in imagenes if (i.get("width") or 0) >= 200),
+                               imagenes[-1]["url"] if imagenes else None)
+                datos = {"titulo": it.get("name", ""), "artista": ", ".join(a["name"] for a in it.get("artists", [])),
+                         "portada": portada, "sonando": bool(d.get("is_playing"))}
+        except (SpotifyError, OSError):
+            datos = None
+    _ahora_cache.update(ts=time.time(), datos=datos)
+    return datos
+
+
 def main() -> None:
     orden = sys.argv[1] if len(sys.argv) > 1 else "estado"
     if orden == "configurar":

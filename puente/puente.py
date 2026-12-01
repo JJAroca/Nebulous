@@ -71,13 +71,20 @@ CENTRO_HTML = Path(__file__).resolve().parent / "centro" / "index.html"
 # HTTPS en la LAN (microfono en movil/tablet): certificados de crear_certificados.ps1
 HTTPS_DIR = Path(os.environ.get("OJ_HTTPS_DIR") or HOME / "https")
 PUERTO_HTTPS = ajustes.PUERTO_HTTPS
-PUBLICAS = ("/salud", "/", "/centro", "/icono.png", "/icono-512.png", "/manifest.webmanifest", "/ca.crt")
+PUBLICAS = ("/salud", "/", "/centro", "/panel", "/nebulosa.js", "/icono.png", "/icono-512.png",
+            "/manifest.webmanifest", "/manifest-panel.webmanifest", "/ca.crt")
+PANEL_HTML = CENTRO_HTML.with_name("panel.html")
+NEBULOSA_JS = CENTRO_HTML.with_name("nebulosa.js")
+_ICONOS = [{"src": "/icono.png", "sizes": "256x256", "type": "image/png"},
+           {"src": "/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]
 MANIFIESTO = {
     "name": NOMBRE, "short_name": NOMBRE, "start_url": "/", "scope": "/", "display": "standalone",
-    "background_color": "#0b1220", "theme_color": "#0b1220", "lang": "es",
-    "icons": [{"src": "/icono.png", "sizes": "256x256", "type": "image/png"},
-              {"src": "/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}],
+    "background_color": "#0b1220", "theme_color": "#0b1220", "lang": "es", "icons": _ICONOS,
+    "shortcuts": [{"name": "Panel", "url": "/panel"}],
 }
+# El panel se instala como app aparte (abre directamente /panel, a pantalla completa).
+MANIFIESTO_PANEL = {**MANIFIESTO, "name": f"{NOMBRE} · Panel", "short_name": "Panel", "start_url": "/panel",
+                    "display": "fullscreen", "id": "/panel", "shortcuts": [{"name": "Conversación", "url": "/"}]}
 MAX_HABLAR = 1200  # caracteres de entrada para /hablar (se recorta a 3 oraciones)
 # Frases que Whisper inventa sobre silencio o ruido (subtitulos de YouTube en su entrenamiento).
 ALUCINACIONES = ("suscribete", "suscríbete", "gracias por ver", "subtitulos", "subtítulos",
@@ -695,13 +702,21 @@ class Handler(BaseHTTPRequestHandler):
         ruta, _, query = self.path.partition("?")
         if ruta == "/salud":
             self._responder(200, {"ok": True})
-        elif ruta in ("/", "/centro"):
-            if CENTRO_HTML.exists():
-                pagina = (CENTRO_HTML.read_text(encoding="utf-8").replace("__NOMBRE__", NOMBRE)
+        elif ruta in ("/", "/centro", "/panel"):
+            html = PANEL_HTML if ruta == "/panel" else CENTRO_HTML
+            if html.exists():
+                pagina = (html.read_text(encoding="utf-8").replace("__NOMBRE__", NOMBRE)
                           .replace("__PUERTO_HTTPS__", str(PUERTO_HTTPS)))
                 self._enviar(200, pagina.encode("utf-8"), "text/html; charset=utf-8")
             else:
-                self._responder(404, {"error": f"falta {CENTRO_HTML}"})
+                self._responder(404, {"error": f"falta {html}"})
+        elif ruta == "/nebulosa.js":
+            self._enviar(200, NEBULOSA_JS.read_bytes(), "text/javascript; charset=utf-8")
+        elif ruta == "/manifest-panel.webmanifest":
+            self._enviar(200, json.dumps(MANIFIESTO_PANEL, ensure_ascii=False).encode("utf-8"),
+                         "application/manifest+json")
+        elif ruta == "/api/panel":
+            self._responder(200, _datos_panel())
         elif ruta in ("/icono.png", "/icono-512.png"):
             icono = CENTRO_HTML.with_name(ruta.lstrip("/"))
             if icono.exists():
@@ -884,6 +899,27 @@ def _iniciar_https(ip: str) -> None:
 
 
 TAILSCALE: dict | None = None  # {"ip", "dns", "url"} si el acceso fuera de casa esta activo
+
+
+# Apps que el panel muestra como botones (claves de acciones.APPS).
+APPS_PANEL = ("spotify", "discord", "whatsapp", "youtube", "steam", "opera", "obs", "epic")
+
+
+def _datos_panel() -> dict:
+    """Lo que el panel muestra (solo lectura): luces, musica, juegos y apps. Las ORDENES siguen yendo por
+    /consulta como texto, asi pasan por las mismas reglas, confirmaciones y auditoria que la voz."""
+    import juegos
+    import luces
+    import spotify
+
+    apps = [{"clave": k, "nombre": acciones.APPS[k]["nombre"]} for k in APPS_PANEL if k in acciones.APPS]
+    try:
+        lista_juegos = sorted(juegos.juegos(), key=str.lower)
+    except OSError:
+        lista_juegos = []
+    return {"nombre": NOMBRE, "gaming": GAMING_STATE.exists(), "luces": luces.estado(),
+            "musica": spotify.ahora(), "spotify_conectado": spotify.conectado(),
+            "juegos": lista_juegos, "apps": apps}
 
 
 def _iniciar_tailscale() -> None:

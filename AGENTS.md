@@ -22,6 +22,8 @@ La interfaz, los mensajes, los comentarios y la documentación están **en espa�
 | `puente/tailscale.py` | Acceso fuera de casa: detecta Tailscale (`tailscale status --json`), pide o renueva el certificado (`tailscale cert`). El puente abre HTTPS en la IP 100.x solo si esta conectado |
 | `puente/dispositivos.py` | Tokens por dispositivo (solo se guarda su huella SHA-256), vinculación con código de 6 cifras y revocación |
 | `puente/centro/index.html` | Centro de mando (HTML/CSS/JS sin dependencias). La nebulosa es un canvas y sirve de push-to-talk. El puente sustituye `__NOMBRE__` y `__PUERTO_HTTPS__` al servirlo |
+| `puente/centro/panel.html` | Panel táctil para tablet o móvil (`/panel`, app aparte con `manifest-panel.webmanifest`). Lee `/api/panel` (solo lectura: luces, música, juegos, apps) y **manda las órdenes como texto por `/consulta`**: pasan por las mismas reglas, confirmaciones y auditoría que la voz. No añadas endpoints que ejecuten acciones directamente |
+| `puente/centro/nebulosa.js` | La nebulosa (canvas), compartida por el centro de mando y el panel. `crearNebulosa(canvas).tinte([r,g,b])` cambia su color |
 | `pc/nebulous-inicio.ps1` | Arranque unificado (Ollama + puente + consola) dentro de un Job Object que lo apaga todo al cerrar la ventana |
 | `pc/crear_certificados.ps1` | CA local con Name Constraints (solo la /24 del PC) y certificado del PC. La clave de la CA se borra al terminar |
 | `movil/nodo_nebulous.py` | Cliente de Termux para Android (solo stdlib) |

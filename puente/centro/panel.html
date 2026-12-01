@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Panel de __NOMBRE__</title>
+<link rel="icon" type="image/png" href="/icono.png">
+<link rel="manifest" href="/manifest-panel.webmanifest">
+<link rel="apple-touch-icon" href="/icono.png">
+<meta name="theme-color" content="#0F1B2D">
+<style>
+  :root {
+    --noche: #0F1B2D;
+    --tinta: #18283F;
+    --tinta-2: #233756;
+    --laton: #C9A45C;
+    --laton-suave: #8C7443;
+    --pergamino: #E8E1CF;
+    --pergamino-2: #A9A491;
+    --senal: #6FB8A6;
+    --granate: #B5574F;
+    --luz: 255, 150, 40;           /* color de tus luces LED: tiñe el fondo y la nebulosa */
+    --luz-fuerza: .16;
+    --ui: "Bahnschrift", "DIN Alternate", "Segoe UI", system-ui, sans-serif;
+    --voz: "Cambria", "Georgia", "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background:
+      radial-gradient(900px 600px at 20% 30%, rgba(var(--luz), var(--luz-fuerza)) 0%, transparent 70%),
+      radial-gradient(700px 500px at 85% 90%, rgba(var(--luz), calc(var(--luz-fuerza) * .5)) 0%, transparent 70%),
+      var(--noche);
+    background-attachment: fixed;
+    color: var(--pergamino);
+    font: 400 17px/1.4 var(--ui);
+    transition: background-color 1.2s;
+    -webkit-tap-highlight-color: transparent;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  button, a { font: inherit; color: inherit; }
+  button { cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 2px solid var(--laton); outline-offset: 3px; border-radius: 8px; }
+
+  /* ---------- Cabecera ---------- */
+  header {
+    display: flex; align-items: center; gap: 14px 22px; flex-wrap: wrap;
+    padding: 18px 26px 14px; border-bottom: 1px solid rgba(201,164,92,.22);
+  }
+  .marca { display: flex; align-items: baseline; gap: 16px; margin-right: auto; }
+  .barra { display: flex; align-items: center; gap: 14px; }
+  .marca h1 { margin: 0; font-weight: 300; font-size: 28px; font-stretch: 75%; color: var(--laton); letter-spacing: .02em; }
+  .reloj { font-size: 44px; font-weight: 300; font-stretch: 75%; font-variant-numeric: tabular-nums; line-height: 1; }
+  .estado { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--pergamino-2); }
+  .piloto { width: 10px; height: 10px; border-radius: 50%; background: #3A4A63; }
+  .piloto.on { background: var(--senal); box-shadow: 0 0 0 4px rgba(111,184,166,.15); }
+  .piloto.alerta { background: var(--granate); }
+  .discreto { background: none; border: 1px solid rgba(201,164,92,.35); border-radius: 999px;
+              padding: 8px 14px; font-size: 15px; color: var(--pergamino-2); text-decoration: none; }
+  .discreto[aria-pressed="true"] { color: var(--pergamino); border-color: var(--laton); }
+
+  /* Interruptor grande (luces, modo gaming) */
+  .interruptor { display: inline-flex; align-items: center; gap: 12px; background: none; border: 0; padding: 6px 0;
+                 color: var(--pergamino-2); font-size: 16px; min-height: 48px; }
+  .interruptor .carril { width: 62px; height: 34px; border-radius: 17px; background: #2A3B57; position: relative;
+                         transition: background .25s; flex: none; }
+  .interruptor .carril::after { content: ""; position: absolute; top: 4px; left: 4px; width: 26px; height: 26px;
+                                border-radius: 50%; background: var(--pergamino-2); transition: transform .25s, background .25s; }
+  .interruptor[aria-checked="true"] { color: var(--pergamino); }
+  .interruptor[aria-checked="true"] .carril { background: rgba(var(--luz), .45); }
+  .interruptor[aria-checked="true"] .carril::after { transform: translateX(28px); background: rgb(var(--luz)); }
+  #gaming[aria-checked="true"] .carril { background: rgba(181,87,79,.5); }
+  #gaming[aria-checked="true"] .carril::after { background: var(--granate); }
+
+  /* ---------- Tablero ---------- */
+  main {
+    display: grid; gap: 0;
+    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "voz luces musica" "jugar jugar jugar" "abrir abrir atajos";
+  }
+  section { padding: 22px 26px; min-width: 0; }  /* min-width: la tira de juegos no debe ensanchar la columna */
+  section + section { border-left: 1px solid rgba(201,164,92,.16); }
+  .jugar, .abrir, .atajos { border-left: 0 !important; border-top: 1px solid rgba(201,164,92,.16); }
+  .atajos { border-left: 1px solid rgba(201,164,92,.16) !important; }
+  .voz { grid-area: voz; } .luces { grid-area: luces; } .musica { grid-area: musica; }
+  .jugar { grid-area: jugar; } .abrir { grid-area: abrir; } .atajos { grid-area: atajos; }
+  h2 { margin: 0 0 16px; font-weight: 300; font-size: 26px; font-stretch: 75%; color: var(--laton);
+       display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+  /* Voz: la nebulosa es el boton (mantener pulsado) */
+  .voz { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+  .dial { position: relative; width: 220px; height: 220px; border-radius: 50%; border: 0; padding: 0;
+          background: radial-gradient(circle, rgba(8,14,26,.9) 0%, rgba(8,14,26,.9) 56%, transparent 71%);
+          box-shadow: 0 0 0 1px rgba(var(--luz), .35), 0 0 0 10px rgba(var(--luz), .05);
+          touch-action: none; -webkit-user-select: none; user-select: none; }
+  .dial canvas { position: absolute; inset: -26px; width: calc(100% + 52px); height: calc(100% + 52px); pointer-events: none; }
+  .dial:disabled { opacity: .45; cursor: not-allowed; }
+  .rotulo b { display: block; font-weight: 300; font-size: 26px; font-stretch: 75%; color: var(--laton); }
+  .rotulo span { font-size: 14px; color: var(--pergamino-2); }
+  .respuesta { font-family: var(--voz); font-size: 19px; line-height: 1.5; color: var(--pergamino);
+               max-width: 30ch; min-height: 3em; margin: 4px 0 0; }
+
+  /* Luces: gemas de color + brillo */
+  .gemas { display: grid; grid-template-columns: repeat(5, 56px); gap: 16px 18px; margin: 6px 0 22px; }
+  .gema { width: 56px; height: 56px; border-radius: 50%; border: 0; padding: 0; position: relative;
+          background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), rgb(var(--c)) 42%, rgba(var(--c),.55) 100%);
+          box-shadow: 0 0 18px rgba(var(--c), .35); transition: transform .15s; }
+  .gema:active { transform: scale(.92); }
+  .gema[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--noche), 0 0 0 5px var(--laton), 0 0 26px rgba(var(--c), .7); }
+  .gema span { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 4px;
+               font-size: 12px; color: var(--pergamino-2); white-space: nowrap; }
+  .fila-control { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; margin-top: 8px; }
+  .fila-control label { color: var(--pergamino-2); font-size: 15px; }
+  .lectura-grande { font-size: 30px; font-weight: 300; font-stretch: 75%; font-variant-numeric: tabular-nums; min-width: 3.2ch; text-align: right; }
+
+  input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: none; margin: 0; }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 10px; border-radius: 5px;
+    background: linear-gradient(90deg, rgb(var(--luz)) 0 var(--v, 50%), #2A3B57 var(--v, 50%) 100%); }
+  input[type="range"]::-moz-range-track { height: 10px; border-radius: 5px; background: #2A3B57; }
+  input[type="range"]::-moz-range-progress { height: 10px; border-radius: 5px; background: rgb(var(--luz)); }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -10px;
+    border-radius: 50%; background: var(--pergamino); border: 3px solid var(--laton); }
+  input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--pergamino); border: 3px solid var(--laton); }
+  #volumen { --luz: 201, 164, 92; }
+
+  /* Musica */
+  .sonando { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: center; min-height: 96px; }
+  .portada { width: 96px; height: 96px; border-radius: 10px; object-fit: cover; background: var(--tinta);
+             box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  .portada.vacia { background: radial-gradient(circle at 50% 45%, rgba(201,164,92,.35), var(--tinta) 65%); }
+  .titulo { font-size: 20px; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .artista { font-size: 15px; color: var(--pergamino-2); margin-top: 2px; }
+  .transporte { display: flex; align-items: center; justify-content: center; gap: 22px; margin: 20px 0 10px; }
+  .transporte button { width: 60px; height: 60px; border-radius: 50%; border: 1px solid rgba(201,164,92,.4);
+                       background: rgba(24,40,63,.7); display: grid; place-items: center; }
+  .transporte button.principal { width: 78px; height: 78px; background: var(--laton); border: 0; color: var(--noche); }
+  .transporte svg { width: 26px; height: 26px; fill: currentColor; }
+  .transporte .principal svg { width: 32px; height: 32px; }
+
+  /* Jugar / abrir / atajos */
+  .tira { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; }
+  .tira::-webkit-scrollbar { height: 6px; } .tira::-webkit-scrollbar-thumb { background: #2A3B57; border-radius: 3px; }
+  .boton-grande { flex: none; min-height: 56px; padding: 0 22px; border-radius: 14px; scroll-snap-align: start;
+                  border: 1px solid rgba(201,164,92,.3); background: rgba(24,40,63,.75); font-size: 17px; white-space: nowrap; }
+  .boton-grande:active { background: rgba(var(--luz), .25); }
+  .rejilla { display: flex; flex-wrap: wrap; gap: 12px; }
+  .vacio { color: var(--pergamino-2); font-size: 15px; }
+  [aria-busy="true"] { opacity: .55; pointer-events: none; }
+
+  /* Dialogos */
+  dialog { background: var(--tinta); color: var(--pergamino); border: 1px solid var(--laton-suave); border-radius: 18px;
+           padding: 26px; width: min(440px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgba(5,10,18,.72); }
+  dialog h3 { margin: 0 0 10px; font: 400 22px/1.3 var(--voz); }
+  dialog p { margin: 0 0 16px; color: var(--pergamino-2); }
+  dialog input { width: 100%; background: var(--noche); border: 1px solid var(--tinta-2); border-radius: 10px;
+                 padding: 14px; color: var(--pergamino); font: 20px Consolas, monospace; letter-spacing: .2em; text-align: center; }
+  .acciones { display: flex; gap: 12px; justify-content: flex-end; margin-top: 18px; }
+  .acciones button { min-height: 52px; min-width: 110px; border-radius: 12px; border: 1px solid var(--laton-suave);
+                     background: none; font-size: 17px; }
+  .acciones button.si { background: var(--laton); border: 0; color: var(--noche); font-weight: 600; }
+  .error { color: #E08A7A; min-height: 1.3em; }
+
+  /* ---------- Movil vertical y tablets estrechas ---------- */
+  @media (max-width: 900px) {
+    header { padding: 14px 18px 10px; gap: 10px 14px; }
+    .reloj { font-size: 34px; }
+    /* Los controles de la cabecera, en una sola fila desplazable en vez de ocupar media pantalla */
+    .barra { order: 3; width: 100%; display: flex; gap: 10px; align-items: center; overflow-x: auto;
+             padding-bottom: 2px; scrollbar-width: none; }
+    .barra::-webkit-scrollbar { display: none; }
+    .barra > * { flex: none; }
+    .discreto { padding: 7px 12px; font-size: 14px; }
+    main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "voz" "luces" "musica" "jugar" "abrir" "atajos"; }
+    section { padding: 20px 18px; }
+    section + section { border-left: 0; border-top: 1px solid rgba(201,164,92,.16); }
+    .atajos { border-left: 0 !important; }
+    .dial { width: 180px; height: 180px; }
+    .gemas { grid-template-columns: repeat(5, 1fr); justify-items: center; gap: 22px 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="marca"><h1>__NOMBRE__</h1><span class="reloj" id="reloj">--:--</span></div>
+  <span class="estado"><span class="piloto" id="piloto-modelo"></span><span id="texto-modelo">Conectando…</span></span>
+  <div class="barra">
+    <button class="interruptor" id="gaming" role="switch" aria-checked="false"><span class="carril"></span>Modo gaming</button>
+    <button class="discreto" id="vigilia" aria-pressed="false" title="Evita que la pantalla se apague">Pantalla encendida</button>
+    <button class="discreto" id="completa">Pantalla completa</button>
+    <a class="discreto" href="/">Conversación</a>
+  </div>
+</header>
+
+<main>
+  <section class="voz" aria-label="Hablar">
+    <button class="dial" id="dial" aria-label="Mantén pulsado para hablar"><canvas id="nebulosa" aria-hidden="true"></canvas></button>
+    <div class="rotulo" aria-live="polite"><b id="dial-titulo">Hablar</b><span id="dial-sub">mantén pulsado</span></div>
+    <p class="respuesta" id="respuesta" aria-live="polite"></p>
+  </section>
+
+  <section class="luces" aria-labelledby="t-luces">
+    <h2 id="t-luces">Luces
+      <button class="interruptor" id="luces-on" role="switch" aria-checked="false"><span class="carril"></span><span id="luces-texto">Apagadas</span></button>
+    </h2>
+    <div class="gemas" id="gemas"></div>
+    <div class="fila-control">
+      <label for="brillo">Brillo</label>
+      <input type="range" id="brillo" min="5" max="100" step="5" value="100">
+      <span class="lectura-grande" id="brillo-v">100</span>
+    </div>
+  </section>
+
+  <section class="musica" aria-labelledby="t-musica">
+    <h2 id="t-musica">Música</h2>
+    <div class="sonando">
+      <img class="portada vacia" id="portada" alt="">
+      <div><div class="titulo" id="cancion">Nada sonando</div><div class="artista" id="artista">Pide una canción por voz o abre Spotify</div></div>
+    </div>
+    <div class="transporte">
+      <button id="anterior" aria-label="Canción anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button id="play" class="principal" aria-label="Reproducir o pausar"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
+      <button id="siguiente" aria-label="Siguiente canción"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    </div>
+    <div class="fila-control">
+      <label for="volumen">Volumen</label>
+      <input type="range" id="volumen" min="0" max="100" step="5" value="50">
+      <span class="lectura-grande" id="volumen-v">50</span>
+    </div>
+  </section>
+
+  <section class="jugar" aria-labelledby="t-jugar">
+    <h2 id="t-jugar">Jugar</h2>
+    <div class="tira" id="juegos"><span class="vacio">Cargando tus juegos…</span></div>
+  </section>
+
+  <section class="abrir" aria-labelledby="t-abrir">
+    <h2 id="t-abrir">Abrir</h2>
+    <div class="rejilla" id="apps"></div>
+  </section>
+
+  <section class="atajos" aria-labelledby="t-atajos">
+    <h2 id="t-atajos">En el PC</h2>
+    <div class="rejilla">
+      <button class="boton-grande" data-orden="minimiza todo">Minimizar todo</button>
+      <button class="boton-grande" data-orden="haz una captura de pantalla">Captura</button>
+      <button class="boton-grande" data-orden="bloquea el pc">Bloquear</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg-confirmar">
+  <h3 id="confirmar-texto"></h3>
+  <div class="acciones"><button id="confirmar-no">No</button><button class="si" id="confirmar-si">Sí</button></div>
+</dialog>
+
+<dialog id="acceso">
+  <form method="dialog" id="form-acceso">
+    <h3>Vincular este dispositivo</h3>
+    <p>En el PC, abre el centro de mando, pulsa <b>Vincular dispositivo</b> y escribe aquí el código de 6 cifras.</p>
+    <input id="codigo-in" inputmode="numeric" autocomplete="one-time-code" maxlength="64" aria-label="Código de 6 cifras">
+    <p class="error" id="acceso-error" aria-live="polite"></p>
+    <div class="acciones"><button class="si">Vincular</button></div>
+  </form>
+</dialog>
+
+<script src="/nebulosa.js"></script>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const esLocal = ["127.0.0.1", "localhost", "::1"].includes(location.hostname);
+  let token = localStorage.getItem("nebulous_token") || localStorage.getItem("jarvis_token") || "";
+  let ocupado = false;
+  const neb = crearNebulosa($("nebulosa"));
+
+  // Colores de las gemas: los mismos nombres que entiende la orden "luces en <color>".
+  const GEMAS = [["rojo", [255, 0, 0]], ["naranja", [255, 70, 0]], ["amarillo", [255, 180, 0]], ["verde", [0, 255, 0]],
+                 ["turquesa", [0, 255, 160]], ["celeste", [0, 180, 255]], ["azul", [0, 0, 255]], ["morado", [140, 0, 255]],
+                 ["rosa", [255, 40, 120]], ["calido", [255, 120, 30]]];
+  const ETIQUETA = { calido: "cálido" };
+
+  // ---------- Reloj ----------
+  const tic = () => { $("reloj").textContent = new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }); };
+  tic(); setInterval(tic, 10000);
+
+  // ---------- Acceso ----------
+  async function api(ruta, opciones = {}) {
+    const r = await fetch(ruta, { ...opciones, headers: { ...(opciones.headers || {}), Authorization: "Bearer " + token } });
+    if (r.status === 401) { pedirAcceso(); throw new Error("sin acceso"); }
+    return r;
+  }
+  const json = async (ruta, opciones) => (await api(ruta, opciones)).json();
+  function pedirAcceso() { if (!esLocal && !$("acceso").open) $("acceso").showModal(); }
+  $("form-acceso").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const valor = $("codigo-in").value.trim();
+    $("acceso-error").textContent = "";
+    if (!/^\d{6}$/.test(valor)) { token = valor; localStorage.setItem("nebulous_token", token); $("acceso").close(); refrescar(); return; }
+    try {
+      const r = await fetch("/api/vincular", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ codigo: valor }) });
+      const d = await r.json();
+      if (!r.ok) { $("acceso-error").textContent = r.status === 429 ? "Demasiados intentos: espera 15 minutos." : "Código incorrecto o caducado. Pide otro en el PC."; return; }
+      token = d.token; localStorage.setItem("nebulous_token", token);
+      $("acceso").close(); decirTexto(`Vinculado como «${d.nombre}».`); refrescar();
+    } catch (e) { $("acceso-error").textContent = "No hay conexión con el PC."; }
+  });
+
+  // ---------- Ordenes: todo va como texto por /consulta (mismas reglas, confirmaciones y auditoria) ----------
+  const decirTexto = (t) => { $("respuesta").textContent = t; };
+  async function orden(texto, { boton = null, hablar = false } = {}) {
+    if (boton) boton.setAttribute("aria-busy", "true");
+    try {
+      const r = await json("/consulta", { method: "POST", headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify({ texto, source: "pc" }) });
+      const respuesta = r.respuesta || r.voz || r.error || "Sin respuesta.";
+      const pregunta = /Diga «sí»/.test(respuesta) ? respuesta.replace(/\s*Diga «sí».*$/, "") : null;
+      decirTexto(pregunta || respuesta);   // en el panel, el «sí»/«no» son botones
+      if (pregunta) confirmar(pregunta);
+      else if (hablar) await decir(respuesta);
+      setTimeout(refrescar, 600);
+      return respuesta;
+    } catch (e) {
+      if (e.message !== "sin acceso") decirTexto("No hay conexión con el PC. Comprueba que Nebulous está abierto.");
+    } finally {
+      if (boton) boton.removeAttribute("aria-busy");
+    }
+  }
+  function confirmar(pregunta) {
+    $("confirmar-texto").textContent = pregunta;
+    $("dlg-confirmar").showModal();
+  }
+  $("confirmar-si").addEventListener("click", () => { $("dlg-confirmar").close(); orden("sí"); });
+  $("confirmar-no").addEventListener("click", () => { $("dlg-confirmar").close(); orden("no"); });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-orden]");
+    if (b) orden(b.dataset.orden, { boton: b });
+  });
+
+  // ---------- Luces ----------
+  function tinte(rgb, fuerza) {
+    document.documentElement.style.setProperty("--luz", rgb.join(", "));
+    document.documentElement.style.setProperty("--luz-fuerza", fuerza);
+    neb.tinte(rgb);
+  }
+  GEMAS.forEach(([nombre, rgb]) => {
+    const b = document.createElement("button");
+    b.className = "gema"; b.style.setProperty("--c", rgb.join(","));
+    b.dataset.color = nombre; b.setAttribute("aria-pressed", "false");
+    b.setAttribute("aria-label", `Luces en ${ETIQUETA[nombre] || nombre}`);
+    b.innerHTML = `<span>${ETIQUETA[nombre] || nombre}</span>`;
+    b.addEventListener("click", () => {
+      pintarLuces({ encendidas: true, color: nombre, rgb, brillo: +$("brillo").value });
+      orden(`luces en ${nombre}`, { boton: b });
+    });
+    $("gemas").appendChild(b);
+  });
+  $("luces-on").addEventListener("click", () => {
+    const encender = $("luces-on").getAttribute("aria-checked") !== "true";
+    pintarLuces({ ...ultimoLuces, encendidas: encender });
+    orden(encender ? "enciende las luces" : "apaga las luces", { boton: $("luces-on") });
+  });
+  const rango = (id, sufijo) => {
+    const el = $(id), v = $(id + "-v");
+    const pintar = () => { el.style.setProperty("--v", ((el.value - el.min) / (el.max - el.min)) * 100 + "%"); v.textContent = el.value; };
+    el.addEventListener("input", pintar); pintar();
+    return pintar;
+  };
+  const pintarBrillo = rango("brillo"), pintarVolumen = rango("volumen");
+  $("brillo").addEventListener("change", () => orden(`luces al ${$("brillo").value}`));
+  $("volumen").addEventListener("change", () => orden(`volumen al ${$("volumen").value}`));
+
+  let ultimoLuces = { encendidas: null, color: null, rgb: null, brillo: 100 };
+  function pintarLuces(l) {
+    ultimoLuces = { ...ultimoLuces, ...l };
+    const on = ultimoLuces.encendidas === true;
+    $("luces-on").setAttribute("aria-checked", String(on));
+    $("luces-texto").textContent = ultimoLuces.encendidas === null ? "Sin datos" : on ? "Encendidas" : "Apagadas";
+    document.querySelectorAll(".gema").forEach((g) => g.setAttribute("aria-pressed", String(on && g.dataset.color === ultimoLuces.color)));
+    if (ultimoLuces.brillo && document.activeElement !== $("brillo")) { $("brillo").value = ultimoLuces.brillo; pintarBrillo(); }
+    // El panel toma el color de tus luces; apagadas o sin color conocido: ambar tenue.
+    if (on && ultimoLuces.rgb) tinte(ultimoLuces.rgb, 0.10 + 0.14 * (ultimoLuces.brillo || 100) / 100);
+    else tinte([255, 150, 40], on ? 0.16 : 0.07);
+  }
+
+  // Para probar desde la consola del navegador: panelPruebas.luces({encendidas: true, color: "azul", rgb: [0,0,255]})
+  window.panelPruebas = { luces: pintarLuces, nebulosa: neb };
+
+  // ---------- Musica ----------
+  $("play").addEventListener("click", () => orden("pausa la musica", { boton: $("play") }));
+  $("anterior").addEventListener("click", () => orden("cancion anterior", { boton: $("anterior") }));
+  $("siguiente").addEventListener("click", () => orden("siguiente cancion", { boton: $("siguiente") }));
+  function pintarMusica(m, conectado) {
+    if (m) {
+      $("cancion").textContent = m.titulo; $("artista").textContent = m.artista + (m.sonando ? "" : " · en pausa");
+      if (m.portada && $("portada").src !== m.portada) { $("portada").src = m.portada; $("portada").classList.remove("vacia"); }
+    } else {
+      $("cancion").textContent = "Nada sonando";
+      $("artista").textContent = conectado ? "Pide una canción por voz o abre Spotify" : "Los botones controlan cualquier reproductor del PC";
+      $("portada").removeAttribute("src"); $("portada").classList.add("vacia");
+    }
+  }
+
+  // ---------- Juegos y apps ----------
+  let firmaJuegos = "", firmaApps = "";
+  function pintarListas(d) {
+    const fj = d.juegos.join("|");
+    if (fj !== firmaJuegos) {
+      firmaJuegos = fj; $("juegos").replaceChildren();
+      if (!d.juegos.length) $("juegos").innerHTML = '<span class="vacio">No encontré juegos instalados.</span>';
+      d.juegos.forEach((j) => {
+        const b = document.createElement("button"); b.className = "boton-grande";
+        b.textContent = j; b.dataset.orden = `juega ${j}`; $("juegos").appendChild(b);
+      });
+    }
+    const fa = d.apps.map((a) => a.clave).join("|");
+    if (fa !== firmaApps) {
+      firmaApps = fa; $("apps").replaceChildren();
+      d.apps.forEach((a) => {
+        const b = document.createElement("button"); b.className = "boton-grande";
+        b.textContent = a.nombre; b.dataset.orden = `abre ${a.clave}`; $("apps").appendChild(b);
+      });
+    }
+  }
+
+  // ---------- Estado ----------
+  $("gaming").addEventListener("click", () => {
+    const activar = $("gaming").getAttribute("aria-checked") !== "true";
+    orden(activar ? "activa el modo gaming" : "desactiva el modo gaming", { boton: $("gaming") });
+  });
+  async function refrescar() {
+    if (!esLocal && !token) return;
+    try {
+      const [d, e] = await Promise.all([json("/api/panel"), json("/api/estado")]);
+      pintarListas(d); pintarMusica(d.musica, d.spotify_conectado);
+      if (d.luces.configuradas) pintarLuces(d.luces); else document.querySelector(".luces").hidden = true;
+      $("gaming").setAttribute("aria-checked", String(d.gaming));
+      const prep = e.preparando || [];
+      $("piloto-modelo").className = "piloto " + (d.gaming ? "alerta" : e.ollama ? "on" : "");
+      $("texto-modelo").textContent = prep.length ? "Preparándose…" : d.gaming ? "Modo gaming" : e.ollama ? "Listo" : "Modelo apagado";
+    } catch (err) {
+      $("piloto-modelo").className = "piloto alerta";
+      $("texto-modelo").textContent = token || esLocal ? "Sin conexión con el PC" : "Sin vincular";
+    }
+  }
+
+  // ---------- Pantalla siempre encendida y pantalla completa ----------
+  let candado = null;
+  async function vigilia(activar) {
+    try {
+      if (activar && "wakeLock" in navigator) { candado = await navigator.wakeLock.request("screen"); candado.addEventListener("release", () => { if (document.visibilityState === "visible") $("vigilia").setAttribute("aria-pressed", "false"); }); }
+      else { await candado?.release(); candado = null; }
+      $("vigilia").setAttribute("aria-pressed", String(!!candado));
+      localStorage.setItem("panel_vigilia", activar ? "1" : "0");
+    } catch (e) { $("vigilia").setAttribute("aria-pressed", "false"); }
+  }
+  if (!("wakeLock" in navigator)) $("vigilia").hidden = true;
+  $("vigilia").addEventListener("click", () => vigilia(!candado));
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && localStorage.getItem("panel_vigilia") === "1") vigilia(true); });
+  $("completa").addEventListener("click", () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
+  if (!document.documentElement.requestFullscreen) $("completa").hidden = true;
+
+  // ---------- Voz: mantener pulsada la nebulosa ----------
+  let audioCtx = null;
+  function seguirNivel(fuente) {
+    const an = audioCtx.createAnalyser(); an.fftSize = 512; fuente.connect(an);
+    const d = new Uint8Array(an.fftSize); let activo = true;
+    (function bucle() { if (!activo) return; an.getByteTimeDomainData(d); let s = 0; for (const v of d) s += (v - 128) ** 2;
+      neb.nivel(Math.min(1, Math.sqrt(s / d.length) / 38)); requestAnimationFrame(bucle); })();
+    return () => { activo = false; neb.nivel(0); };
+  }
+  function estadoDial(e, titulo, sub) { $("dial-titulo").textContent = titulo; $("dial-sub").textContent = sub; neb.modo(e); }
+  async function decir(texto) {
+    const pedir = (n) => api("/hablar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ texto, frase: n }) })
+      .then(async (r) => (r.status === 200 ? r.blob() : null)).catch(() => null);
+    let siguiente = pedir(0);
+    for (let n = 0; n < 12; n++) {
+      const blob = await siguiente; if (!blob) break;
+      siguiente = pedir(n + 1);
+      const audio = new Audio(URL.createObjectURL(blob)); let parar = () => {};
+      estadoDial("hablando", "__NOMBRE__", "hablando");
+      try { audioCtx = audioCtx || new AudioContext(); const f = audioCtx.createMediaElementSource(audio); f.connect(audioCtx.destination); parar = seguirNivel(f); } catch (e) {}
+      await audio.play().catch(() => {});
+      await new Promise((res) => { audio.onended = res; audio.onerror = res; });
+      parar();
+    }
+    estadoDial("listo", "Hablar", "mantén pulsado");
+  }
+  const dial = $("dial");
+  const micOk = !!(navigator.mediaDevices && window.MediaRecorder && window.isSecureContext);
+  if (!micOk) { dial.disabled = true; $("dial-titulo").textContent = "Sin micrófono"; $("dial-sub").textContent = `ábrelo con https:// (puerto __PUERTO_HTTPS__)`; }
+  let rec = null, trozos = [], flujo = null, inicio = 0, pararNivel = () => {};
+  async function empezar() {
+    if (ocupado || rec || !micOk) return;
+    try { flujo = flujo || await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { decirTexto("Sin permiso para el micrófono: actívalo en el candado de la barra de direcciones."); return; }
+    trozos = []; inicio = performance.now();
+    const tipo = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm";
+    rec = new MediaRecorder(flujo, { mimeType: tipo }); rec.ondataavailable = (e) => e.data.size && trozos.push(e.data); rec.start();
+    estadoDial("grabando", "Le escucho", "suelte al terminar");
+    audioCtx = audioCtx || new AudioContext(); pararNivel = seguirNivel(audioCtx.createMediaStreamSource(flujo));
+  }
+  async function terminar() {
+    if (!rec) return;
+    const r = rec; rec = null; pararNivel();
+    if (performance.now() - inicio < 600) { r.stop(); estadoDial("listo", "Hablar", "mantén pulsado"); return; }
+    const listo = new Promise((res) => (r.onstop = res)); r.stop(); await listo;
+    ocupado = true; estadoDial("pensando", "Un momento", "pensando");
+    try {
+      const res = await json("/transcribir?formato=webm", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: new Blob(trozos, { type: "audio/webm" }) });
+      if (!res.texto) { decirTexto("No le he entendido, señor. Pruebe a hablar un poco más cerca."); return; }
+      await orden(res.texto, { hablar: true });
+    } catch (e) { decirTexto("No pude transcribir el audio."); }
+    finally { ocupado = false; if ($("dial-titulo").textContent !== "Hablar") estadoDial("listo", "Hablar", "mantén pulsado"); }
+  }
+  dial.addEventListener("pointerdown", (e) => { e.preventDefault(); dial.setPointerCapture(e.pointerId); empezar(); });
+  dial.addEventListener("pointerup", terminar); dial.addEventListener("pointercancel", terminar);
+  dial.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  // ---------- Arranque ----------
+  (async () => {
+    if (esLocal) { try { token = (await (await fetch("/api/token")).json()).token; } catch (e) {} }
+    else if (!token) pedirAcceso();
+    pintarLuces({});
+    refrescar(); setInterval(refrescar, 5000);
+    if (localStorage.getItem("panel_vigilia") === "1") vigilia(true);
+  })();
+})();
+</script>
+</body>
+</html>

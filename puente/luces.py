@@ -117,7 +117,14 @@ class _Conexion:
 
 _con: _Conexion | None = None
 _lock = threading.Lock()
-_estado = {"brillo": 100}
+# Ultimo estado ENVIADO (el controlador no informa del suyo): lo muestra el panel. None = desconocido.
+_estado = {"brillo": 100, "encendidas": None, "color": None}
+
+
+def estado() -> dict:
+    """Estado conocido de las luces para el panel (sin conectarse por Bluetooth)."""
+    return {"configuradas": bool(ajustes.LUCES.get("direccion")), **_estado,
+            "rgb": COLORES.get(_estado["color"]) if _estado["color"] else None}
 
 
 def enviar(tramas: list[bytes]) -> None:
@@ -131,20 +138,23 @@ def enviar(tramas: list[bytes]) -> None:
 # ---------------------------------------------------------------- acciones de alto nivel
 def encender() -> None:
     enviar([cmd_encender()])
+    _estado["encendidas"] = True
 
 
 def apagar() -> None:
     enviar([cmd_apagar()])
+    _estado["encendidas"] = False
 
 
 def color(nombre: str) -> None:
     enviar([cmd_encender(), cmd_color(*COLORES[nombre])])
+    _estado.update(encendidas=True, color=nombre)
 
 
 def brillo(pct: int) -> int:
     pct = max(1, min(100, pct))
     enviar([cmd_encender(), cmd_brillo(pct)])
-    _estado["brillo"] = pct
+    _estado.update(brillo=pct, encendidas=True)
     return pct
 
 

@@ -84,6 +84,7 @@ Pide un alias (por ejemplo `mama`) y el número con código de país. El número
 5. En el centro de mando del PC, pulsa **Vincular dispositivo** → ponle un nombre → aparece un código de 6 cifras.
 6. En el móvil, abre `https://IP-DEL-PC:8443` y escribe el código.
 7. En Chrome, menú ⋮ → **Añadir a pantalla de inicio**.
+8. *(Opcional)* **Panel táctil**: abre `…:8443/panel` (o pulsa **Panel** en el centro de mando) y añádelo también a la pantalla de inicio. Se instala como una app aparte ("Panel"), que se abre a pantalla completa. Usa el mismo vínculo, así que no hay que repetir el código. Activa **Pantalla encendida** si la tablet va a quedarse fija como panel.
 
 **Consejo:** fija la IP del PC con una reserva DHCP en el router. Si cambia, vuelve a generar los certificados.
 

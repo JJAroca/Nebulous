@@ -33,6 +33,7 @@ Nebulous es una capa propia construida sobre [OpenJarvis](https://github.com/ope
 | **Web** | "Busca recetas de pizza", "pon lofi en YouTube" |
 | **Ventanas** | "Minimiza todo", "restaura las ventanas", "haz una captura" |
 | **Código** | `pc/nebulous-code.ps1`: asistente de programación local (RAG sobre tus proyectos) |
+| **Panel táctil** | `/panel`: tablet o móvil como panel de control, con luces (gemas de color y brillo), música (portada de Spotify y volumen), juegos y apps a un toque, y la nebulosa para hablar. Todo el panel toma el color de tus luces |
 
 ## Seguridad, en resumen
 
