@@ -69,8 +69,6 @@ Son unos 1,9 GB. Whisper pasa de 2,8 s a 0,6 s por frase. **Un `uv sync` en Open
   2. Guárdala cifrada: `python puente\futbol.py configurar`.
   3. Prueba: `python puente\futbol.py barca`.
 
-**Búsqueda en internet** *(opcional)*: crea una cuenta gratuita en [ollama.com](https://ollama.com) **sin añadir tarjeta** (así no puede haber cobros: si el cupo gratuito se agota, la búsqueda falla y Nebulous lo avisa). En Settings → Keys crea una clave y guárdala cifrada con `python puente\busqueda.py configurar`. Al pegarla no se ve. Sin clave, "busca…" abre el navegador como antes.
-
 ## 6. Luces LED *(opcional, controladores ELK-BLEDOM/MELK)*
 
 ```powershell

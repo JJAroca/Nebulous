@@ -229,10 +229,9 @@ VERBO_WSP = re.compile(r"^\s*(dile|mandale|manda|enviale|envia|escribele|escribe
 MENCION_WSP = re.compile(r"\b((en|por|de|al|a\s+su)\s+)?(whats\s*app|wsp|guasap)\b")
 
 
-def procesar(texto: str, origen: str, gaming=None, llm=None) -> str | None:
+def procesar(texto: str, origen: str, gaming=None) -> str | None:
     """Si el texto es una orden de la lista, la ejecuta (o pide confirmacion) y devuelve la frase del asistente.
-    Si no es una orden, devuelve None y la pregunta va al modelo como siempre.
-    `llm(mensajes) -> texto`: el modelo local, para resumir busquedas de internet (lo pasa el puente)."""
+    Si no es una orden, devuelve None y la pregunta va al modelo como siempre."""
     global _pendiente
     n = _normal(texto)
     c = re.sub(r"\s+", " ", n).strip()
@@ -317,10 +316,6 @@ def procesar(texto: str, origen: str, gaming=None, llm=None) -> str | None:
             os.startfile(url)
         _auditar(origen, "youtube", "verde", "busqueda abierta")
         return f"Buscando «{m.group('q')}» en YouTube."
-    # Con la busqueda de Ollama configurada, "busca/averigua/ultimas noticias de X" se RESPONDE (resumen local).
-    r = _buscar_y_resumir(texto, n, c, origen, llm)
-    if r is not None:
-        return r
     m = (re.fullmatch(r"(busca|buscame|googlea|investiga)( en (internet|google|la web))? (?P<q>.+?)( en (internet|google|la web))?", c))
     if m and not m.group("q").endswith(("en spotify", "en youtube")):
         url = "https://www.google.com/search?" + urllib.parse.urlencode({"q": m.group("q")})
@@ -517,40 +512,6 @@ def _luces(c: str, origen: str) -> str | None:
                 "ciérrela: el controlador solo acepta una conexión a la vez.")
     _auditar(origen, accion, "verde", "ok")
     return frase
-
-
-def _buscar_y_resumir(texto: str, n: str, c: str, origen: str, llm) -> str | None:
-    """Busqueda en internet (Ollama web_search) + resumen con el modelo LOCAL. None si no aplica."""
-    import busqueda
-
-    m = busqueda.FRASE.fullmatch(c)
-    if not m or not busqueda.configurado():
-        return None
-    q = (m.group("q") or m.group("q2") or m.group("q3") or "").strip()
-    if not q or q.endswith(("en spotify", "en youtube")) or re.search(r"\ben (spotify|youtube)\b", c):
-        return None
-    if SIMULAR:
-        _auditar(origen, "busqueda", "verde", "ok")
-        return f"Resultado de buscar «{q}» (simulado)."
-    try:
-        resultados = busqueda.buscar(q)
-    except busqueda.BusquedaError as exc:
-        _auditar(origen, "busqueda", "verde", f"error: {exc}"[:120])
-        return f"No pude buscar en internet: {exc}."
-    if not resultados:
-        return f"No encontré nada en internet sobre «{q}», señor."
-    fuentes = ", ".join(dict.fromkeys(busqueda.dominio(r.get("url", "")) for r in resultados[:2]))
-    respuesta = None
-    if llm:
-        try:
-            respuesta = llm(busqueda.mensajes(texto, resultados))
-        except Exception:  # noqa: BLE001  (modelo local apagado, p. ej. en modo gaming)
-            respuesta = None
-    if not respuesta:   # sin modelo: el primer resultado tal cual
-        primero = resultados[0]
-        respuesta = f"{primero.get('title', '')}. {(primero.get('content') or '')[:300]}".strip()
-    _auditar(origen, "busqueda", "verde", "ok", {"resultados": len(resultados)})
-    return f"{respuesta.strip()} (Fuente: {fuentes}.)"
 
 
 TIEMPO = re.compile(r"\b(que tiempo|el tiempo|el clima|que clima|la temperatura|que temperatura|cuantos grados|"
