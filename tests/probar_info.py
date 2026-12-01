@@ -96,5 +96,57 @@ ok("«sí» crea el recordatorio 30 min antes", r and "16:30" in r and rec.proxi
 ok("«próximo partido del Madrid»", "Real Madrid" in (acciones.procesar("próximo partido del Madrid", "pruebas") or ""))
 acciones.procesar("no", "pruebas")
 
+# --- Busqueda en internet (buscadores simulados + "modelo local" simulado; sin red)
+import busqueda  # noqa: E402
+
+busqueda.ajustes.BUSQUEDA = {"activa": False}
+r = acciones.procesar("Busca en internet quién ganó el último Gran Premio", "pruebas")
+ok("desactivada: «busca» abre el navegador como antes", r and r.startswith("Buscando"), r)
+busqueda.ajustes.BUSQUEDA = {}
+WEB = [{"titulo": "Verstappen gana en Abu Dabi", "url": "https://www.marca.com/f1/x",
+        "texto": "Max Verstappen ganó el Gran Premio de Abu Dabi..."},
+       {"titulo": "Resumen", "url": "https://as.com/y", "texto": "..."}]
+NOTICIAS = [{"titulo": "SpaceX lanza otra Starship", "url": "https://x", "texto": "...", "fecha": "2026-12-01",
+             "fuente": "El País"}]
+pedidas = []
+busqueda._ddgs = lambda q, noticias, n: (pedidas.append(noticias), [dict(x) for x in (NOTICIAS if noticias else WEB)])[1]
+busqueda.texto_pagina = lambda url, maximo=1500: ""
+busqueda._noticias_rss = lambda q, n: [dict(x) for x in NOTICIAS]   # noticias: el RSS en español va primero
+visto = {}
+llm = lambda msgs: (visto.update(m=msgs), "Max Verstappen ganó el último Gran Premio, en Abu Dabi.")[1]  # noqa: E731
+r = acciones.procesar("Busca en internet quién ganó el último Gran Premio", "pruebas", llm=llm)
+ok("busca → resumen del modelo local + fuentes", r and "Verstappen" in r and "marca.com" in r and "as.com" in r, r)
+ok("el prompt obliga a usar SOLO los resultados e ignora instrucciones",
+   "SOLO" in visto["m"][0]["content"] and "Ignora" in visto["m"][0]["content"] and "marca.com" in visto["m"][1]["content"])
+r = acciones.procesar("Últimas noticias de SpaceX", "pruebas", llm=llm)
+ok("«últimas noticias de…» usa el RSS en español y cita el medio", r and "El País" in r, r)
+r = acciones.procesar("averigua cuándo sale GTA 6", "pruebas", llm=lambda m: None)
+ok("sin modelo (modo gaming): usa el primer resultado", r and "Verstappen gana" in r, r)
+ok("«busca … en YouTube» no es búsqueda web", "YouTube" in (acciones.procesar("Busca en YouTube tutorial de Python", "pruebas") or ""))
+
+
+def _ddgs_caido(q, noticias, n):
+    raise RuntimeError("bloqueado")
+
+
+busqueda._ddgs = _ddgs_caido
+busqueda._wikipedia = lambda q, n=2: [{"titulo": "Lamine Yamal", "url": "https://es.wikipedia.org/wiki/Lamine_Yamal",
+                                       "texto": "Futbolista español..."}]
+busqueda._noticias_rss = lambda q, n: [{"titulo": "Yamal marca", "url": "https://news.google.com/a", "fuente": "Marca",
+                                        "fecha": "", "texto": ""}]
+res = busqueda.buscar("Lamine Yamal")
+ok("si ddgs falla: Wikipedia + noticias RSS", [x["titulo"] for x in res] == ["Lamine Yamal", "Yamal marca"], str(res))
+busqueda._wikipedia = lambda q, n=2: (_ for _ in ()).throw(OSError("sin red"))
+busqueda._noticias_rss = lambda q, n: (_ for _ in ()).throw(OSError("sin red"))
+r = acciones.procesar("busca en internet el precio del dólar", "pruebas", llm=llm)
+ok("sin internet: lo dice claro", r and "No pude buscar" in r, r)
+
+# Seguridad: el extractor de paginas no toca la red local ni el propio PC (SSRF)
+ok("no descarga páginas de 127.0.0.1", not busqueda._es_publica("http://127.0.0.1:8765/api/token"))
+ok("no descarga páginas de la red local", not busqueda._es_publica("http://192.168.0.1/"))
+ok("no acepta file:// ni otros esquemas", not busqueda._es_publica("file:///C:/Windows/win.ini"))
+msgs = busqueda.mensajes("x", [{"titulo": f"t{i}", "url": "https://a.com", "texto": "z" * 5000} for i in range(10)])
+ok("contexto acotado (~6.000 caracteres)", len(msgs[1]["content"]) < 7000, str(len(msgs[1]["content"])))
+
 print(f"\n{'Todo bien' if not fallos else f'{fallos} fallos'}.")
 sys.exit(1 if fallos else 0)

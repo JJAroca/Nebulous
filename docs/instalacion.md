@@ -69,6 +69,8 @@ Son unos 1,9 GB. Whisper pasa de 2,8 s a 0,6 s por frase. **Un `uv sync` en Open
   2. Guárdala cifrada: `python puente\futbol.py configurar`.
   3. Prueba: `python puente\futbol.py barca`.
 
+**Búsqueda en internet:** no hay que configurar nada. Es gratis y sin cuenta: `ddgs`, que ya viene con OpenJarvis, y de respaldo noticias RSS + Wikipedia. Opcional en `nebulous.toml`: `[busqueda] pais = "CL"` (noticias de tu país), `region = "es-es"` (ddgs) o `activa = false` ("busca…" abre el navegador).
+
 ## 6. Luces LED *(opcional, controladores ELK-BLEDOM/MELK)*
 
 ```powershell

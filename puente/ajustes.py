@@ -51,5 +51,9 @@ LUCES: dict = {"direccion": "", "nombre": "", **_cfg.get("luces", {})}
 # --- Ubicacion para el tiempo (Open-Meteo): ciudad, o lat/lon para mas precision -----------------
 UBICACION: dict = _cfg.get("ubicacion", {})
 
+# --- Busqueda en internet (ddgs + RSS/Wikipedia; gratis, sin cuenta) -------------------------------
+# activa = false la desactiva ("busca..." abre el navegador); region de ddgs; pais del RSS de noticias
+BUSQUEDA: dict = _cfg.get("busqueda", {})
+
 # --- Apps extra o con otro identificador en este PC (se suman/sobrescriben a las de acciones.py) --
 APPS: dict = _cfg.get("apps", {})

@@ -27,6 +27,11 @@ activo = true
 # lat = 40.4168
 # lon = -3.7038
 
+[busqueda]
+# Busqueda en internet gratis (ddgs + noticias RSS + Wikipedia). activa = false: "busca..." abre el navegador
+# pais = "ES"        # pais de las noticias RSS (ES, CL, MX, AR, CO...)
+# region = "es-es"   # region de ddgs
+
 [openjarvis]
 carpeta = 'C:\Proyectos\OpenJarvis'   # donde clonaste OpenJarvis (con su .venv)
 
