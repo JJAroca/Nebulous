@@ -21,7 +21,7 @@ import subprocess
 import threading
 import time
 import unicodedata
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 import sys
 import urllib.parse
@@ -256,8 +256,14 @@ def procesar(texto: str, origen: str, gaming=None) -> str | None:
         return ("Puedo encender, apagar o cambiar de color y brillo sus luces LED, "
                 "poner canciones, artistas o playlists en Spotify, pausar o pasar de canción, poner el "
                 "volumen a un nivel exacto, abrir sus juegos instalados, buscar en internet o en YouTube, "
-                f"abrir o cerrar aplicaciones ({apps}), minimizar ventanas, hacer capturas, bloquear el PC "
-                "y dejarle mensajes de WhatsApp listos para enviar.")
+                f"abrir o cerrar aplicaciones ({apps}), minimizar ventanas, hacer capturas, bloquear el PC, "
+                "dejarle mensajes de WhatsApp listos para enviar, ponerle recordatorios, decirle el tiempo "
+                "y cuándo juega su equipo de fútbol.")
+
+    # 2b. Recordatorios, el tiempo y el futbol (consultas de informacion; verde)
+    r = _info(texto, n, c, origen)
+    if r is not None:
+        return r
 
     # 3. Musica y volumen (verde)
     media = [
@@ -506,6 +512,98 @@ def _luces(c: str, origen: str) -> str | None:
                 "ciérrela: el controlador solo acepta una conexión a la vez.")
     _auditar(origen, accion, "verde", "ok")
     return frase
+
+
+TIEMPO = re.compile(r"\b(que tiempo|el tiempo|el clima|que clima|la temperatura|que temperatura|cuantos grados|"
+                    r"va a llover|llovera|llueve|esta lloviendo|hace frio|hace calor)\b")
+FUTBOL = re.compile(r"\b(?:cuando|a que hora|que dia)\s+(?:juega|tiene partido|es el (?:proximo )?partido d(?:el|e la|e))\s+"
+                    r"(?P<eq>.+)$|\bproximo partido d(?:el|e la|e los|e)\s+(?P<eq2>.+)$")
+
+
+def _info(texto: str, n: str, c: str, origen: str) -> str | None:
+    """Recordatorios (locales), el tiempo (Open-Meteo) y partidos de futbol (football-data.org)."""
+    import recordatorios as rec
+
+    # --- Recordatorios
+    if rec.LISTAR.search(c):
+        lista = rec.proximos()
+        if not lista:
+            return "No tiene recordatorios pendientes, señor."
+        partes = [f"«{r['mensaje']}» {rec.cuando_texto(datetime.fromisoformat(r['cuando']))}" for r in lista[:5]]
+        extra = f" y {len(lista) - 5} más" if len(lista) > 5 else ""
+        return f"Tiene {len(lista)} recordatorio{'s' if len(lista) > 1 else ''}: " + "; ".join(partes) + extra + "."
+    m = rec.BORRAR.search(c)
+    if m:
+        if "todos" in c:
+            total = len(rec.proximos())
+            if not total:
+                return "No tiene recordatorios pendientes, señor."
+            return _pedir_confirmacion("recordatorios:borrar_todos", f"¿Borro sus {total} recordatorios pendientes?",
+                                       lambda: f"Borrados {rec.borrar(None)} recordatorios.", origen)
+        filtro = re.sub(r"^\s*(de|del|para|que|sobre)\s+", "", c[m.end():]).strip()
+        if not filtro:
+            return "¿Qué recordatorio borro, señor? Dígame una palabra de él."
+        borrados = rec.borrar(filtro)
+        _auditar(origen, "recordatorios:borrar", "verde", f"{borrados} borrados")
+        return "Borrado, señor." if borrados == 1 else (f"Borrados {borrados} recordatorios." if borrados
+                                                        else f"No encuentro ningún recordatorio con «{filtro}».")
+    if rec.DISPARADOR.search(c):
+        cuando, mensaje, error = rec.interpretar(texto, n)
+        if error:
+            return error
+        rec.agregar(cuando, mensaje, origen)
+        _auditar(origen, "recordatorio", "verde", "creado", {"para": cuando.isoformat(timespec="minutes")})
+        return f"Hecho, señor. Le recordaré «{mensaje}» {rec.cuando_texto(cuando)}."
+
+    # --- El tiempo
+    if TIEMPO.search(c) and "cuanto tiempo" not in c:
+        import tiempo
+
+        # Sobre `n` tal cual (misma longitud que el original): las posiciones sirven para recortar del original.
+        mc = re.search(r"\ben\s+(?P<ciudad>[a-z][a-z ]*?)(?:\s+(?:hoy|manana|pasado manana|ahora|esta semana))?\s*$", n)
+        ciudad = None
+        if mc:   # del texto ORIGINAL, con tildes y mayusculas
+            ciudad = texto[mc.start("ciudad"):mc.end("ciudad")].strip(" ?¿!¡.,") or None
+        if SIMULAR:
+            _auditar(origen, "tiempo", "verde", "ok")
+            return f"El tiempo en {ciudad or 'su ciudad'} (simulado)."
+        try:
+            frase = tiempo.frase(ciudad, tiempo.dia_de(c), lluvia=bool(re.search(r"llov|llueve|lluvia", c)))
+        except tiempo.TiempoError as exc:
+            if str(exc) == "sin ciudad":
+                return ("¿De qué ciudad, señor? Dígame, por ejemplo, «el tiempo en Santiago», o ponga su ciudad "
+                        "en nebulous.toml ([ubicacion] ciudad).")
+            return f"No pude consultar el tiempo: {exc}."
+        _auditar(origen, "tiempo", "verde", "ok")
+        return frase
+
+    # --- Futbol
+    m = FUTBOL.search(c)
+    if m:
+        import futbol
+
+        equipo = (m.group("eq") or m.group("eq2") or "").strip()
+        if not futbol.configurado():
+            return ("Para consultar partidos necesito una clave gratuita de football-data.org, señor. Regístrese en "
+                    "football-data.org y guárdela con: python puente\\futbol.py configurar.")
+        if SIMULAR:
+            _auditar(origen, "futbol", "verde", "ok")
+            return f"Próximo partido de {equipo} (simulado)."
+        try:
+            p = futbol.proximo(equipo)
+        except futbol.FutbolError as exc:
+            return f"No pude consultar el partido: {exc}."
+        _auditar(origen, "futbol", "verde", "ok", {"equipo": p["equipo"]})
+        aviso = p["cuando"] - timedelta(minutes=30)
+        if aviso <= datetime.now():
+            return futbol.frase(p)
+
+        def _recordar(p=p, aviso=aviso):
+            rec.agregar(aviso, f"Partido: {p['equipo']} contra el {p['rival']} a las {p['cuando']:%H:%M}", origen)
+            return f"Hecho, señor. Se lo recordaré {rec.cuando_texto(aviso)}, media hora antes."
+        return _pedir_confirmacion("futbol:recordar", futbol.frase(p) + " ¿Quiere que se lo recuerde media hora antes?",
+                                   _recordar, origen)
+    return None
 
 
 ESPERA_CIERRE_S = 10  # tiempo que se da al juego para cerrarse solo (guardar, preguntar...)

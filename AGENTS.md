@@ -19,6 +19,9 @@ La interfaz, los mensajes, los comentarios y la documentación están **en espa�
 | `puente/luces.py` | LED por Bluetooth LE (protocolo ELK-BLEDOM/MELK, característica `fff3`). Conexión persistente que se suelta tras 2 min. `python luces.py buscar` |
 | `puente/spotify.py` | API oficial de Spotify con OAuth PKCE, sin client secret. Tokens cifrados con DPAPI |
 | `puente/contactos.py` | Contactos de WhatsApp cifrados con DPAPI, y el helper `_dpapi` que también usa spotify. **No cambiar `_ENTROPIA`**: rompería el descifrado de datos existentes |
+| `puente/recordatorios.py` | Recordatorios locales (JSON). `interpretar()` entiende fechas en español ("en 30 minutos", "mañana a las 9", "el viernes a las 18:30", "a las 8" ambigua = la próxima). El puente avisa cada 15 s: voz por los altavoces (winsound), notificación de Windows (PowerShell 5.1 WinRT) y `avisos` en `/api/panel` |
+| `puente/tiempo.py` | El tiempo con Open-Meteo (sin clave). Ciudad: `[ubicacion]` o "en <ciudad>" en la frase. Caché de 10 min |
+| `puente/futbol.py` | Próximos partidos con football-data.org (clave gratuita cifrada con DPAPI). Índice de equipos de 6 competiciones con caché de 7 días; respeta las 10 peticiones por minuto |
 | `puente/tailscale.py` | Acceso fuera de casa: detecta Tailscale (`tailscale status --json`), pide o renueva el certificado (`tailscale cert`). El puente abre HTTPS en la IP 100.x solo si esta conectado |
 | `puente/dispositivos.py` | Tokens por dispositivo (solo se guarda su huella SHA-256), vinculación con código de 6 cifras y revocación |
 | `puente/centro/index.html` | Centro de mando (HTML/CSS/JS sin dependencias). La nebulosa es un canvas y sirve de push-to-talk. El puente sustituye `__NOMBRE__` y `__PUERTO_HTTPS__` al servirlo |
@@ -57,6 +60,7 @@ Todo lo que se añada debe ser **100% gratis** para el usuario. Comprueba el pre
 $py = "C:\Proyectos\OpenJarvis\.venv\Scripts\python.exe"
 & $py tests\probar_acciones.py      # 53 frases con resultado esperado, en modo simulado: no ejecuta nada real
 & $py tests\probar_tailscale.py     # logica de Tailscale con tailscale.exe simulado
+& $py tests\probar_info.py          # fechas en español, recordatorios, tiempo y fútbol (APIs simuladas)
 uvx ruff check . --select F,E9      # nombres sin definir, imports sin usar
 ```
 Para probar el puente sin tocar el de verdad, arráncalo en otros puertos: `$env:OJ_PUENTE_PUERTO=8766; $env:OJ_PUENTE_PUERTO_HTTPS=8444; $env:OJ_ACCIONES_SIMULAR=1`.

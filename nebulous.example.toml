@@ -21,6 +21,12 @@ puerto_https = 8443  # HTTPS (micro en el movil/tablet; ver pc/crear_certificado
 # Tailscale esta instalado y conectado, con MagicDNS + HTTPS Certificates activados en su panel.
 activo = true
 
+[ubicacion]
+# Ciudad para "¿qué tiempo hace?" (Open-Meteo, gratis y sin clave). Para mas precision, lat y lon.
+# ciudad = "Madrid"
+# lat = 40.4168
+# lon = -3.7038
+
 [openjarvis]
 carpeta = 'C:\Proyectos\OpenJarvis'   # donde clonaste OpenJarvis (con su .venv)
 

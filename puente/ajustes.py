@@ -48,5 +48,8 @@ OPENJARVIS: Path = Path(_cfg.get("openjarvis", {}).get("carpeta", r"C:\Proyectos
 # --- Luces LED (Bluetooth LE, protocolo ELK-BLEDOM/MELK) ----------------------------------------
 LUCES: dict = {"direccion": "", "nombre": "", **_cfg.get("luces", {})}
 
+# --- Ubicacion para el tiempo (Open-Meteo): ciudad, o lat/lon para mas precision -----------------
+UBICACION: dict = _cfg.get("ubicacion", {})
+
 # --- Apps extra o con otro identificador en este PC (se suman/sobrescriben a las de acciones.py) --
 APPS: dict = _cfg.get("apps", {})

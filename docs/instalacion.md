@@ -60,6 +60,15 @@ Son unos 1,9 GB. Whisper pasa de 2,8 s a 0,6 s por frase. **Un `uv sync` en Open
 2. Guarda el Client ID, que queda cifrado: `python puente\spotify.py configurar`.
 3. Con Nebulous abierto, abre en el PC `http://127.0.0.1:8765/spotify/conectar` y acepta.
 
+## 5b. Recordatorios, el tiempo y el fútbol *(gratis)*
+
+- **Recordatorios:** no hay que configurar nada. Son 100 % locales (`~/.openjarvis/recordatorios.json`). Avisan con la voz del PC, una notificación de Windows y un aviso con sonido en el panel.
+- **El tiempo** ([Open-Meteo](https://open-meteo.com), sin clave ni cuenta): pon tu ciudad en `nebulous.toml` → `[ubicacion] ciudad = "…"`. También puedes preguntar por otra: "¿qué tiempo hace en Valparaíso?".
+- **Fútbol** ([football-data.org](https://www.football-data.org), plan gratuito para uso personal: grandes ligas europeas y Champions):
+  1. Regístrate en football-data.org; la clave llega por correo.
+  2. Guárdala cifrada: `python puente\futbol.py configurar`.
+  3. Prueba: `python puente\futbol.py barca`.
+
 ## 6. Luces LED *(opcional, controladores ELK-BLEDOM/MELK)*
 
 ```powershell

@@ -100,6 +100,10 @@
   .rotulo span { font-size: 14px; color: var(--pergamino-2); }
   .respuesta { font-family: var(--voz); font-size: 19px; line-height: 1.5; color: var(--pergamino);
                max-width: 30ch; min-height: 3em; margin: 4px 0 0; }
+  .proximo { font-size: 15px; color: var(--pergamino-2); margin: 0; max-width: 32ch; }
+  .proximo b { color: var(--laton); font-weight: 400; }
+  #dlg-aviso h3 { font-size: 26px; }
+  #dlg-aviso .hora { color: var(--laton); font-size: 15px; margin: 0 0 6px; }
 
   /* Luces: gemas de color + brillo */
   .gemas { display: grid; grid-template-columns: repeat(5, 56px); gap: 16px 18px; margin: 6px 0 22px; }
@@ -200,6 +204,7 @@
     <button class="dial" id="dial" aria-label="Mantén pulsado para hablar"><canvas id="nebulosa" aria-hidden="true"></canvas></button>
     <div class="rotulo" aria-live="polite"><b id="dial-titulo">Hablar</b><span id="dial-sub">mantén pulsado</span></div>
     <p class="respuesta" id="respuesta" aria-live="polite"></p>
+    <p class="proximo" id="proximo" hidden></p>
   </section>
 
   <section class="luces" aria-labelledby="t-luces">
@@ -251,6 +256,12 @@
     </div>
   </section>
 </main>
+
+<dialog id="dlg-aviso">
+  <p class="hora" id="aviso-hora">Recordatorio</p>
+  <h3 id="aviso-texto"></h3>
+  <div class="acciones"><button class="si" id="aviso-ok">Entendido</button></div>
+</dialog>
 
 <dialog id="dlg-confirmar">
   <h3 id="confirmar-texto"></h3>
@@ -426,6 +437,42 @@
     }
   }
 
+  // ---------- Recordatorios: el proximo bajo la nebulosa y un aviso (con sonido) cuando vence ----------
+  const vistos = new Set(JSON.parse(localStorage.getItem("avisos_vistos") || "[]"));
+  const horaTexto = (iso) => {
+    const c = new Date(iso), hoy = new Date(), man = new Date(); man.setDate(hoy.getDate() + 1);
+    const dia = c.toDateString() === hoy.toDateString() ? "hoy" : c.toDateString() === man.toDateString() ? "mañana"
+      : c.toLocaleDateString("es", { weekday: "long", day: "numeric" });
+    return `${dia} a las ${c.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })}`;
+  };
+  function campana() {   // tres notas suaves (Web Audio: sin archivos)
+    try {
+      audioCtx = audioCtx || new AudioContext();
+      [880, 1175, 1568].forEach((f, i) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime + i * 0.18;
+        o.frequency.value = f; o.type = "sine"; g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+        o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + 0.65);
+      });
+    } catch (e) {}
+  }
+  function pintarRecordatorios(proximos, avisos) {
+    const p = proximos[0];
+    $("proximo").hidden = !p;
+    if (p) {
+      $("proximo").innerHTML = `Próximo recordatorio: <b></b> · ${horaTexto(p.cuando)}`;
+      $("proximo").querySelector("b").textContent = p.mensaje;   // texto del usuario: nunca como HTML
+    }
+    const nuevo = avisos.find((a) => !vistos.has(a.id));
+    if (nuevo && !$("dlg-aviso").open) {
+      vistos.add(nuevo.id); localStorage.setItem("avisos_vistos", JSON.stringify([...vistos].slice(-50)));
+      $("aviso-texto").textContent = nuevo.mensaje;
+      $("aviso-hora").textContent = `Recordatorio · ${new Date(nuevo.cuando).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })}`;
+      $("dlg-aviso").showModal(); campana();
+    }
+  }
+  $("aviso-ok").addEventListener("click", () => $("dlg-aviso").close());
+
   // ---------- Estado ----------
   $("gaming").addEventListener("click", () => {
     const activar = $("gaming").getAttribute("aria-checked") !== "true";
@@ -435,7 +482,7 @@
     if (!esLocal && !token) return;
     try {
       const [d, e] = await Promise.all([json("/api/panel"), json("/api/estado")]);
-      pintarListas(d); pintarMusica(d.musica, d.spotify_conectado);
+      pintarListas(d); pintarMusica(d.musica, d.spotify_conectado); pintarRecordatorios(d.recordatorios || [], d.avisos || []);
       if (d.luces.configuradas) pintarLuces(d.luces); else document.querySelector(".luces").hidden = true;
       $("gaming").setAttribute("aria-checked", String(d.gaming));
       const prep = e.preparando || [];

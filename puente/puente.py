@@ -917,9 +917,61 @@ def _datos_panel() -> dict:
         lista_juegos = sorted(juegos.juegos(), key=str.lower)
     except OSError:
         lista_juegos = []
+    import recordatorios
+
     return {"nombre": NOMBRE, "gaming": GAMING_STATE.exists(), "luces": luces.estado(),
             "musica": spotify.ahora(), "spotify_conectado": spotify.conectado(),
-            "juegos": lista_juegos, "apps": apps}
+            "juegos": lista_juegos, "apps": apps,
+            "recordatorios": recordatorios.proximos()[:3], "avisos": recordatorios.recientes(600)}
+
+
+def _notificar_windows(titulo: str, texto: str) -> None:
+    """Notificacion nativa de Windows (via Windows PowerShell 5.1, que trae las APIs de notificaciones)."""
+    import base64
+    import html
+
+    xml = (f"<toast scenario='reminder'><visual><binding template='ToastGeneric'><text>{html.escape(titulo)}</text>"
+           f"<text>{html.escape(texto)}</text></binding></visual><actions><action content='Entendido' arguments='ok'/>"
+           f"</actions></toast>")
+    ps = ("[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null;"
+          "[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] > $null;"
+          "$x = New-Object Windows.Data.Xml.Dom.XmlDocument; $x.LoadXml([Text.Encoding]::UTF8.GetString("
+          f"[Convert]::FromBase64String('{base64.b64encode(xml.encode('utf-8')).decode()}')));"
+          "$app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe';"
+          "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show("
+          "[Windows.UI.Notifications.ToastNotification]::new($x))")
+    subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True, timeout=30,
+                   creationflags=subprocess.CREATE_NO_WINDOW)
+
+
+def _avisar(r: dict) -> None:
+    """Un recordatorio vencido: registro, notificacion de Windows y voz en los altavoces del PC."""
+    import winsound
+
+    _log(f"RECORDATORIO: {r['mensaje']}")
+    try:
+        _notificar_windows(f"{NOMBRE} · Recordatorio", r["mensaje"])
+    except Exception as exc:  # noqa: BLE001
+        _log(f"Aviso: notificacion de Windows fallida: {exc}")
+    try:
+        wav = _hablar(f"Señor, le recuerdo: {r['mensaje']}.")
+        if wav:
+            winsound.PlaySound(wav, winsound.SND_MEMORY)
+    except Exception as exc:  # noqa: BLE001
+        _log(f"Aviso: no pude decir el recordatorio en voz alta: {exc}")
+
+
+def _vigilar_recordatorios() -> None:
+    """Cada 15 s: avisa de los recordatorios que vencieron (cada uno en su hilo para no retrasar a los demas)."""
+    import recordatorios
+
+    while True:
+        try:
+            for r in recordatorios.vencer():
+                threading.Thread(target=_avisar, args=(r,), name="aviso", daemon=True).start()
+        except Exception as exc:  # noqa: BLE001
+            _log(f"Aviso: error al revisar recordatorios: {exc}")
+        time.sleep(15)
 
 
 def _iniciar_tailscale() -> None:
@@ -965,6 +1017,7 @@ if __name__ == "__main__":
     # Precarga oido + modelo + voz en orden y en segundo plano: la primera pregunta no espera cargas.
     threading.Thread(target=_precalentar, name="precalentar", daemon=True).start()
     threading.Thread(target=_vigilar_gaming, name="vigilar-gaming", daemon=True).start()
+    threading.Thread(target=_vigilar_recordatorios, name="recordatorios", daemon=True).start()
     # 127.0.0.1: el navegador solo permite el microfono en localhost (o HTTPS).
     local = ThreadingHTTPServer(("127.0.0.1", PUERTO), Handler)
     threading.Thread(target=local.serve_forever, name="servidor-local", daemon=True).start()
