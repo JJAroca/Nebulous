@@ -15,7 +15,7 @@ flowchart LR
         TTS["Kokoro<br/>/hablar por frases"]
     end
     subgraph PCLocal["Servicios del PC"]
-        OLL["Ollama<br/>qwen2.5:3b"]
+        OLL["Ollama<br/>gemma3:4b"]
         OJ["OpenJarvis<br/>(nube / modo gaming)"]
         APPS["Apps, juegos,<br/>teclas multimedia"]
         BLE["Luces LED<br/>Bluetooth LE"]

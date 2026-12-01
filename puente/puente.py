@@ -411,7 +411,7 @@ def _gaming(accion: str) -> dict:
 
 
 KEEP_ALIVE_LOCAL = "15m"   # con el puente abierto el modelo sigue en la GPU 15 min tras la ultima consulta
-MODELO_LOCAL = "qwen2.5:3b"  # respaldo si config.toml apunta a la nube (modo gaming)
+MODELO_LOCAL = "gemma3:4b"  # respaldo si config.toml apunta a la nube (modo gaming)
 CONFIG_TOML = HOME / "config.toml"
 _lock_prompt = threading.Lock()
 _prompt_builder = None

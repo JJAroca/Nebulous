@@ -44,6 +44,7 @@ Qué se hizo, en qué orden y **por qué**. Útil para personas y para herramien
 | 01-12 | **Probada y descartada: la búsqueda web de Ollama** | Pide solo una cuenta gratuita, pero con una clave válida la primera búsqueda devolvió 402: "Add usage credits to use web search". No tiene cupo gratuito y no cumple la regla del 100 % gratis. No hubo cobro: la cuenta se creó sin tarjeta, a propósito |
 | 01-12 | **Buscador gratuito**: `ddgs` + noticias RSS en español + Wikipedia, resumido por el modelo local | Sin cuenta ni clave. Las noticias, primero por RSS (medios en español); la web, por `ddgs` con el texto de las 2 primeras páginas. Si `ddgs` (no oficial) falla, Wikipedia + RSS. SearXNG queda como opción si algún día hay Docker |
 | 01-12 | **Satélites y telemetría en el panel** | Ver de un vistazo cómo va el PC (CPU, gráfica, VRAM, RAM) y qué dispositivos están conectados, desde casa o por Tailscale. La consola del panel también manda texto por `/consulta`: no se añadió ningún endpoint de acciones |
+| 01-12 | **Modelo local: `gemma3:4b`** en vez de `qwen2.5:3b` | Con 10 preguntas en español y la personalidad de Nebulous, en una RTX 3050 de 6 GB: gemma3:4b acertó 9 de 10 (~1-2 s y 2,9 GB de VRAM); qwen2.5:3b, 7 de 10 (0,8 s); qwen3.5:4b, 7 de 10 (2,5 s); qwen3:8b, 7 de 10, y no cabía entero en la GPU. Ninguno sabe lo reciente: eso es tarea del buscador |
 
 ## Pendiente
 

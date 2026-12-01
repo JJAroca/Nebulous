@@ -15,7 +15,7 @@ Nebulous es una capa propia construida sobre [OpenJarvis](https://github.com/ope
                   puente (Python, solo biblioteca estándar + OpenJarvis)
                    ├─ Whisper en GPU: voz → texto en ~0,6 s
                    ├─ Órdenes por reglas (lista cerrada): luces, música, apps, juegos, WhatsApp...
-                   ├─ Resto → modelo local (Ollama, qwen2.5:3b) con la personalidad de Nebulous: ~1-2 s
+                   ├─ Resto → modelo local (Ollama, gemma3:4b) con la personalidad de Nebulous: ~1-2 s
                    └─ Kokoro: texto → voz, frase a frase (empieza a hablar en ~1 s)
 ```
 
@@ -54,7 +54,7 @@ Detalles en [docs/seguridad.md](docs/seguridad.md).
 
 Requisitos: Windows 10/11, Python 3.12+, [uv](https://docs.astral.sh/uv/), [Ollama](https://ollama.com), Git y una GPU NVIDIA (opcional, pero recomendable para la voz).
 
-1. Instala OpenJarvis (por ejemplo en `C:\Proyectos\OpenJarvis`) con `uv sync` y descarga el modelo: `ollama pull qwen2.5:3b`.
+1. Instala OpenJarvis (por ejemplo en `C:\Proyectos\OpenJarvis`) con `uv sync` y descarga el modelo: `ollama pull gemma3:4b`.
 2. Clona este repo y copia `nebulous.example.toml` como `nebulous.toml`.
 3. Personalidad: copia `persona/SOUL.example.md` a `~/.openjarvis/SOUL.md` y pon `persona/system_prompt.example.txt` en `[agent] default_system_prompt` de `~/.openjarvis/config.toml`.
 4. Arranca todo con `pc/nebulous-inicio.ps1`, o con un acceso directo que apunte a él.

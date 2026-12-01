@@ -20,7 +20,7 @@ from pathlib import Path
 from openjarvis.connectors.store import KnowledgeStore
 
 JARVIS = os.path.join(os.environ.get("NEBULOUS_OPENJARVIS", r"C:\Proyectos\OpenJarvis"), ".venv", "Scripts", "jarvis.exe")
-LOCAL = ["-e", "ollama", "-m", "qwen2.5:3b"]
+LOCAL = ["-e", "ollama", "-m", "gemma3:4b"]
 NUBE = ["-e", "cloud", "-m", "claude-sonnet-5-5"]
 TOP_K = 8
 MAX_CONTEXTO = 7000  # caracteres; el modelo local tiene 16k tokens de contexto

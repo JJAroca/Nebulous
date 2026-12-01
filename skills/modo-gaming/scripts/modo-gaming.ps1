@@ -19,7 +19,7 @@ $Ollama      = Join-Path $env:LOCALAPPDATA 'Programs\Ollama\ollama.exe'
 $OllamaApp   = Join-Path $env:LOCALAPPDATA 'Programs\Ollama\ollama app.exe'
 $StateFile   = Join-Path $env:USERPROFILE '.openjarvis\modo-gaming.state.json'
 $CloudModel  = 'claude-sonnet-5-5'
-$LocalModel  = 'qwen2.5:3b'
+$LocalModel  = 'gemma3:4b'
 
 function Set-JarvisConfig([string]$Key, [string]$Value) {
     $out = & $Jarvis config set $Key $Value 2>&1 | Select-Object -First 1

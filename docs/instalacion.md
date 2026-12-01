@@ -8,7 +8,7 @@ Todo se ejecuta **en tu PC con Windows**. Los pasos marcados como *(opcional)* s
 git clone https://github.com/open-jarvis/openjarvis C:\Proyectos\OpenJarvis
 cd C:\Proyectos\OpenJarvis
 uv sync --extra inference-cloud --extra server --extra voice --extra speech
-ollama pull qwen2.5:3b
+ollama pull gemma3:4b
 ```
 Para no ocupar la GPU de más, conviene que el modelo se descargue de la memoria al rato de no usarlo:
 `[Environment]::SetEnvironmentVariable('OLLAMA_KEEP_ALIVE','2m','User')`.
