@@ -96,5 +96,32 @@ ok("«sí» crea el recordatorio 30 min antes", r and "16:30" in r and rec.proxi
 ok("«próximo partido del Madrid»", "Real Madrid" in (acciones.procesar("próximo partido del Madrid", "pruebas") or ""))
 acciones.procesar("no", "pruebas")
 
+# --- Busqueda en internet (Ollama web_search simulado + "modelo local" simulado)
+import busqueda  # noqa: E402
+
+os.environ["OJ_BUSQUEDA"] = str(tmp / "busqueda.dpapi")
+busqueda.CLAVE = tmp / "busqueda.dpapi"
+r = acciones.procesar("Busca en internet quién ganó el último Gran Premio", "pruebas")
+ok("sin clave: «busca» sigue abriendo el navegador", r and r.startswith("Buscando"), r)
+busqueda.configurado = lambda: True
+busqueda.buscar = lambda q, n=5: [{"title": "Verstappen gana en Abu Dabi", "url": "https://www.marca.com/f1/x",
+                                    "content": "Max Verstappen ganó el Gran Premio de Abu Dabi..."},
+                                   {"title": "Resumen", "url": "https://as.com/y", "content": "..."}]
+visto = {}
+llm = lambda msgs: (visto.update(m=msgs), "Max Verstappen ganó el último Gran Premio, en Abu Dabi.")[1]  # noqa: E731
+r = acciones.procesar("Busca en internet quién ganó el último Gran Premio", "pruebas", llm=llm)
+ok("busca → resumen del modelo local + fuentes", r and "Verstappen" in r and "marca.com" in r and "as.com" in r, r)
+ok("el prompt obliga a usar SOLO los resultados", "SOLO" in visto["m"][0]["content"] and "marca.com" in visto["m"][1]["content"])
+r = acciones.procesar("Últimas noticias de SpaceX", "pruebas", llm=llm)
+ok("«últimas noticias de…»", r and "Fuente" in r, r)
+r = acciones.procesar("averigua cuándo sale GTA 6", "pruebas", llm=lambda m: None)
+ok("sin modelo (modo gaming): usa el primer resultado", r and "Verstappen gana" in r, r)
+ok("«busca … en YouTube» no es búsqueda web", "YouTube" in (acciones.procesar("Busca en YouTube tutorial de Python", "pruebas") or ""))
+def _falla(q, n=5):
+    raise busqueda.BusquedaError("se acabó el cupo gratuito de búsquedas de Ollama")
+busqueda.buscar = _falla
+r = acciones.procesar("busca en internet el precio del dólar", "pruebas", llm=llm)
+ok("cupo agotado: lo dice claro, sin cobrar", r and "cupo gratuito" in r, r)
+
 print(f"\n{'Todo bien' if not fallos else f'{fallos} fallos'}.")
 sys.exit(1 if fallos else 0)

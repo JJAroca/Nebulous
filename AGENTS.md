@@ -22,6 +22,7 @@ La interfaz, los mensajes, los comentarios y la documentación están **en espa�
 | `puente/recordatorios.py` | Recordatorios locales (JSON). `interpretar()` entiende fechas en español ("en 30 minutos", "mañana a las 9", "el viernes a las 18:30", "a las 8" ambigua = la próxima). El puente avisa cada 15 s: voz por los altavoces (winsound), notificación de Windows (PowerShell 5.1 WinRT) y `avisos` en `/api/panel` |
 | `puente/tiempo.py` | El tiempo con Open-Meteo (sin clave). Ciudad: `[ubicacion]` o "en <ciudad>" en la frase. Caché de 10 min |
 | `puente/futbol.py` | Próximos partidos con football-data.org (clave gratuita cifrada con DPAPI). Índice de equipos de 6 competiciones con caché de 7 días; respeta las 10 peticiones por minuto |
+| `puente/busqueda.py` | Búsqueda en internet con la API `web_search` de Ollama (clave gratuita cifrada con DPAPI). Solo sale la consulta; el resumen lo hace el modelo local con un prompt que obliga a usar SOLO los resultados. Sin modelo (modo gaming) devuelve el primer resultado |
 | `puente/tailscale.py` | Acceso fuera de casa: detecta Tailscale (`tailscale status --json`), pide o renueva el certificado (`tailscale cert`). El puente abre HTTPS en la IP 100.x solo si esta conectado |
 | `puente/dispositivos.py` | Tokens por dispositivo (solo se guarda su huella SHA-256), vinculación con código de 6 cifras y revocación |
 | `puente/centro/index.html` | Centro de mando (HTML/CSS/JS sin dependencias). La nebulosa es un canvas y sirve de push-to-talk. El puente sustituye `__NOMBRE__` y `__PUERTO_HTTPS__` al servirlo |

@@ -36,6 +36,7 @@ Nebulous es una capa propia construida sobre [OpenJarvis](https://github.com/ope
 | **Recordatorios** | "Recuérdame en 30 minutos sacar la pizza", "avísame mañana a las 9 que tengo dentista", "¿qué recordatorios tengo?". Avisa con voz, notificación de Windows y en el panel. 100 % local |
 | **El tiempo** | "¿Qué tiempo hace?", "¿va a llover mañana?", "el tiempo en Valparaíso" (Open-Meteo, gratis y sin clave) |
 | **Fútbol** | "¿Cuándo juega el Barça?": fecha, hora y rival, y se ofrece a recordártelo media hora antes (football-data.org, clave gratuita) |
+| **Búsqueda en internet** | "Busca en internet quién ganó el último Gran Premio", "últimas noticias de SpaceX", "averigua cuándo sale…": busca con la API web de Ollama (cuenta gratuita, sin tarjeta) y **tu modelo local** redacta la respuesta con las fuentes |
 | **Panel táctil** | `/panel`: tablet o móvil como panel de control, con luces (gemas de color y brillo), música (portada de Spotify y volumen), juegos y apps a un toque, y la nebulosa para hablar. Todo el panel toma el color de tus luces |
 
 ## Seguridad, en resumen

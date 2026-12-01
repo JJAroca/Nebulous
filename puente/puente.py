@@ -551,6 +551,14 @@ def _guardar_en_gui(pregunta: str, respuesta: str) -> str:
     return agente["id"]
 
 
+def _llm_resumen(mensajes: list[dict]) -> str | None:
+    """Modelo LOCAL para resumir resultados de busqueda (None en modo gaming o si no responde)."""
+    if GAMING_STATE.exists() or not _asegurar_ollama(False):
+        return None
+    ok, texto, _ = _ollama_chat(mensajes, 0.3, 350)
+    return texto if ok else None
+
+
 def _consulta(texto: str, source: str, nube: bool, ip: str = "") -> dict:
     if not _lock_tarea.acquire(blocking=False):
         return {"ok": False, "voz": "Estoy terminando otra consulta, intentalo en un momento."}
@@ -558,7 +566,7 @@ def _consulta(texto: str, source: str, nube: bool, ip: str = "") -> dict:
         _log(f"Consulta recibida ({source}): {texto[:70]!r}")
         # Ordenes de la lista cerrada (musica, apps, WhatsApp...): se resuelven por reglas, sin el modelo.
         try:
-            orden = acciones.procesar(texto, origen=f"{source}@{ip}", gaming=_gaming)
+            orden = acciones.procesar(texto, origen=f"{source}@{ip}", gaming=_gaming, llm=_llm_resumen)
         except Exception as exc:
             _log(f"ERROR en accion: {exc}")
             orden = "No pude completar esa acción, señor."

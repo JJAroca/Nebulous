@@ -41,10 +41,10 @@ Qué se hizo, en qué orden y **por qué**. Útil para personas y para herramien
 | 01-12 | Acceso fuera de casa con **Tailscale** (plan Personal gratuito) | WireGuard con claves en cada dispositivo, sin abrir puertos y con certificado HTTPS real. Si dejara de ser gratis, la alternativa es Headscale (libre y autoalojado) |
 | 01-12 | **Panel táctil** (`/panel`) para tablet y móvil | El centro de mando, pensado para conversar, quedaba incómodo en un teléfono. El panel es para controlar con el dedo. Sus botones mandan texto por `/consulta`, así no hay un segundo camino de ejecución que proteger. Su seña de identidad: toma el color de las luces |
 | 01-12 | **Recordatorios, el tiempo y el fútbol** | Recordatorios 100 % locales. El tiempo con Open-Meteo (sin clave). Fútbol con football-data.org (clave gratuita). **Descartado: la búsqueda general con Gemini**, porque el grounding con Google Search solo está en el plan de pago (comprobado el 01-12-2026) y no cumple la regla del 100 % gratis |
+| 01-12 | **Búsqueda en internet con Ollama** (`web_search`) + resumen local | Ollama pide solo una cuenta gratuita; el cupo no está publicado, así que se usa **sin tarjeta**: a lo sumo falla, nunca cobra. Solo sale la consulta; la respuesta la redacta el modelo local |
 
 ## Pendiente
 
-- Búsqueda general gratuita (por ejemplo SearXNG autoalojado más el modelo local para resumir).
 - Avisos de recordatorios en el móvil aunque el panel esté cerrado (por ejemplo ntfy, libre y autoalojable).
 - Capa de cifrado propia encima de Tailscale, con claves acordadas al vincular el dispositivo (ChaCha20-Poly1305).
 - Conector con las CLI oficiales de Claude y Gemini (búsqueda web y código complejo).
