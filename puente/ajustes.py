@@ -39,6 +39,9 @@ SUBRED: str = _red.get("subred", "")  # vacio = la /24 de la IP del PC (p. ej. 1
 PUERTO: int = int(os.environ.get("OJ_PUENTE_PUERTO") or _red.get("puerto", 8765))
 PUERTO_HTTPS: int = int(os.environ.get("OJ_PUENTE_PUERTO_HTTPS") or _red.get("puerto_https", 8443))
 
+# --- Fuera de casa con Tailscale (si esta instalado y conectado; activo = false para desactivarlo) ---
+TAILSCALE: bool = bool(_cfg.get("tailscale", {}).get("activo", True))
+
 # --- OpenJarvis (motor sobre el que corre Nebulous) -------------------------------------------
 OPENJARVIS: Path = Path(_cfg.get("openjarvis", {}).get("carpeta", r"C:\Proyectos\OpenJarvis"))
 

@@ -37,9 +37,11 @@ Qué se hizo, en qué orden y **por qué**. Útil para personas y para herramien
 |---|---|---|
 | 01-12 | Renombrado a **Nebulous** y publicado en GitHub | "Jarvis" es un personaje de Marvel; hacía falta un nombre propio para un repo público. Además, compartirlo y dar contexto a otras herramientas de IA |
 | 01-12 | Datos de cada PC en `nebulous.toml`; las apps se buscan en el menú Inicio | Que el repo funcione en cualquier PC y no contenga datos personales |
+| 01-12 | **Regla del proyecto: todo debe ser 100% gratis** | Petición del dueño. Antes de proponer algo se comprueba el precio actual y la letra pequeña |
+| 01-12 | Acceso fuera de casa con **Tailscale** (plan Personal gratuito) | WireGuard con claves en cada dispositivo, sin abrir puertos y con certificado HTTPS real. Si dejara de ser gratis, la alternativa es Headscale (libre y autoalojado) |
 
 ## Pendiente
 
-- Acceso fuera de casa con Tailscale (WireGuard), más una capa de cifrado propia con claves acordadas al vincular.
+- Capa de cifrado propia encima de Tailscale, con claves acordadas al vincular el dispositivo (ChaCha20-Poly1305).
 - Conector con las CLI oficiales de Claude y Gemini (búsqueda web y código complejo).
 - Efectos de luces ("modo fiesta"), botón Bixby en el teléfono Termux, tablet con HTTPS.

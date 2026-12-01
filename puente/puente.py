@@ -252,6 +252,7 @@ def _estado_sistema() -> dict:
     datos = {
         "ollama": vivo, "modelos": modelos, "vram": vram, "consola_web": consola,
         "gaming": GAMING_STATE.exists(), "whisper_listo": _whisper is not None,
+        "fuera_de_casa": TAILSCALE["url"] if TAILSCALE else None,
         "preparando": list(_preparando), "oido": _dispositivo_whisper(),
         "ocupado": _lock_tarea.locked(), "ip": IP_PC, "puerto": PUERTO,
         "telefono": {"ip": _telefono["ip"], "hace_s": int(time.time() - _telefono["ts"]) if _telefono["ts"] else None},
@@ -627,7 +628,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _permitido(self) -> bool:
         ip = ipaddress.ip_address(self.client_address[0])
-        if ip not in SUBRED and not ip.is_loopback:
+        en_tailscale = TAILSCALE is not None and ip in ipaddress.ip_network("100.64.0.0/10")
+        if ip not in SUBRED and not ip.is_loopback and not en_tailscale:
             self._responder(403, {"error": "fuera de la red local"})
             return False
         ruta = self.path.partition("?")[0]
@@ -881,6 +883,36 @@ def _iniciar_https(ip: str) -> None:
     print(f"Centro de mando con HTTPS (micrófono en móvil/tablet): https://{ip}:{PUERTO_HTTPS}")
 
 
+TAILSCALE: dict | None = None  # {"ip", "dns", "url"} si el acceso fuera de casa esta activo
+
+
+def _iniciar_tailscale() -> None:
+    """Fuera de casa: HTTPS en la IP de Tailscale con su certificado real. Solo HTTPS por esa via."""
+    global TAILSCALE
+    import ssl
+
+    import tailscale
+
+    if not ajustes.TAILSCALE:
+        return
+    est = tailscale.estado()
+    if not est:
+        print("Tailscale: no conectado (acceso fuera de casa desactivado).")
+        return
+    certs = tailscale.certificado(est["dns"], HTTPS_DIR)
+    if not certs:
+        _log(f"Aviso: Tailscale conectado ({est['ip']}) pero sin certificado HTTPS: {tailscale.error_cert()}.")
+        return
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    ctx.load_cert_chain(*certs)
+    srv = ThreadingHTTPServer((est["ip"], PUERTO_HTTPS), Handler)
+    srv.socket = ctx.wrap_socket(srv.socket, server_side=True, do_handshake_on_connect=False)
+    threading.Thread(target=srv.serve_forever, name="servidor-tailscale", daemon=True).start()
+    TAILSCALE = {**est, "url": f"https://{est['dns']}:{PUERTO_HTTPS}"}
+    print(f"Fuera de casa (Tailscale): {TAILSCALE['url']}")
+
+
 if __name__ == "__main__":
     if "--nuevo-token" in sys.argv:
         # Rotar el token: el anterior deja de valer al reiniciar el puente. Hay que copiar el nuevo
@@ -901,4 +933,5 @@ if __name__ == "__main__":
     local = ThreadingHTTPServer(("127.0.0.1", PUERTO), Handler)
     threading.Thread(target=local.serve_forever, name="servidor-local", daemon=True).start()
     _iniciar_https(ip)
+    _iniciar_tailscale()
     ThreadingHTTPServer((ip, PUERTO), Handler).serve_forever()

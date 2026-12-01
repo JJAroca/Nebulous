@@ -87,7 +87,24 @@ Pide un alias (por ejemplo `mama`) y el número con código de país. El número
 
 **Consejo:** fija la IP del PC con una reserva DHCP en el router. Si cambia, vuelve a generar los certificados.
 
-## 9. Teléfono con Termux *(opcional)*
+## 9. Fuera de casa con Tailscale *(opcional, gratis)*
+
+[Tailscale](https://tailscale.com) crea una red privada cifrada (WireGuard) **solo entre tus dispositivos**, sin abrir puertos en el router. Su plan Personal es gratis para uso personal no comercial.
+
+1. **En el PC:** ejecuta `winget install tailscale.tailscale` e inicia sesión (Google, Microsoft o GitHub).
+2. **En el móvil:** instala la app **Tailscale** e inicia sesión con la **misma cuenta**.
+3. **En [login.tailscale.com](https://login.tailscale.com) → DNS:** activa **MagicDNS** y, más abajo, **HTTPS Certificates**.
+4. **Firewall** (como administrador, una vez): abre el puerto HTTPS solo en la interfaz de Tailscale:
+   ```powershell
+   $py = & C:\Proyectos\OpenJarvis\.venv\Scripts\python.exe -c "import sys; print(sys._base_executable)"
+   New-NetFirewallRule -DisplayName "Nebulous Tailscale (TCP 8443)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8443 -RemoteAddress 100.64.0.0/10 -InterfaceAlias "Tailscale" -Program $py
+   ```
+5. **Reinicia Nebulous.** El panel mostrará `Fuera de casa (Tailscale): https://tu-pc.tu-red.ts.net:8443`. El puente pide y renueva solo el certificado (`tailscale cert`), que es real: no hay que instalar ninguna CA.
+6. **En el móvil:** abre esa dirección, vincúlalo con un código (para el navegador es otra dirección) y añádelo a la pantalla de inicio. Funciona igual en casa y fuera.
+
+Por esa vía solo se sirve HTTPS, y cada dispositivo necesita además su token de Nebulous. Para desactivarlo: `[tailscale] activo = false` en `nebulous.toml`.
+
+## 10. Teléfono con Termux *(opcional)*
 
 Ver [movil/README.md](../movil/README.md).
 
@@ -95,4 +112,5 @@ Ver [movil/README.md](../movil/README.md).
 
 ```powershell
 C:\Proyectos\OpenJarvis\.venv\Scripts\python.exe C:\Proyectos\Nebulous\tests\probar_acciones.py
+C:\Proyectos\OpenJarvis\.venv\Scripts\python.exe C:\Proyectos\Nebulous\tests\probar_tailscale.py
 ```

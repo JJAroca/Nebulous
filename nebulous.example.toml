@@ -16,6 +16,11 @@ nombre = "Nebulous"
 puerto = 8765        # HTTP (telefono con Termux, y el propio PC)
 puerto_https = 8443  # HTTPS (micro en el movil/tablet; ver pc/crear_certificados.ps1)
 
+[tailscale]
+# Acceso fuera de casa por tu red privada Tailscale (gratis, plan Personal). Se activa solo si
+# Tailscale esta instalado y conectado, con MagicDNS + HTTPS Certificates activados en su panel.
+activo = true
+
 [openjarvis]
 carpeta = 'C:\Proyectos\OpenJarvis'   # donde clonaste OpenJarvis (con su .venv)
 

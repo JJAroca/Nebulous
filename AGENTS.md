@@ -19,6 +19,7 @@ La interfaz, los mensajes, los comentarios y la documentación están **en espa�
 | `puente/luces.py` | LED por Bluetooth LE (protocolo ELK-BLEDOM/MELK, característica `fff3`). Conexión persistente que se suelta tras 2 min. `python luces.py buscar` |
 | `puente/spotify.py` | API oficial de Spotify con OAuth PKCE, sin client secret. Tokens cifrados con DPAPI |
 | `puente/contactos.py` | Contactos de WhatsApp cifrados con DPAPI, y el helper `_dpapi` que también usa spotify. **No cambiar `_ENTROPIA`**: rompería el descifrado de datos existentes |
+| `puente/tailscale.py` | Acceso fuera de casa: detecta Tailscale (`tailscale status --json`), pide o renueva el certificado (`tailscale cert`). El puente abre HTTPS en la IP 100.x solo si esta conectado |
 | `puente/dispositivos.py` | Tokens por dispositivo (solo se guarda su huella SHA-256), vinculación con código de 6 cifras y revocación |
 | `puente/centro/index.html` | Centro de mando (HTML/CSS/JS sin dependencias). La nebulosa es un canvas y sirve de push-to-talk. El puente sustituye `__NOMBRE__` y `__PUERTO_HTTPS__` al servirlo |
 | `pc/nebulous-inicio.ps1` | Arranque unificado (Ollama + puente + consola) dentro de un Job Object que lo apaga todo al cerrar la ventana |
@@ -36,6 +37,10 @@ Los datos de ejecución **no están en el repo**. Viven en `%USERPROFILE%\.openj
 4. Las pruebas usan `OJ_ACCIONES_SIMULAR=1` y redirigen `acciones.AUDITORIA` a un archivo temporal, para **no escribir en el registro real**.
 5. Nuevos endpoints: deben pasar por `_permitido()` (subred + token). Lo que deba ser solo local se comprueba con `is_loopback`.
 
+## Regla de coste
+
+Todo lo que se añada debe ser **100% gratis** para el usuario. Comprueba el precio actual y los límites antes de proponer un servicio, y ofrece una alternativa libre o autoalojada si existe.
+
 ## Convenciones
 
 - **Python:** 3.12+, `from __future__ import annotations`. La biblioteca estándar en el puente; dependencias solo las que ya trae OpenJarvis, más `bleak`. Comentarios y mensajes en español; en el código, sin tildes en los identificadores.
@@ -49,6 +54,7 @@ Los datos de ejecución **no están en el repo**. Viven en `%USERPROFILE%\.openj
 ```powershell
 $py = "C:\Proyectos\OpenJarvis\.venv\Scripts\python.exe"
 & $py tests\probar_acciones.py      # 53 frases con resultado esperado, en modo simulado: no ejecuta nada real
+& $py tests\probar_tailscale.py     # logica de Tailscale con tailscale.exe simulado
 uvx ruff check . --select F,E9      # nombres sin definir, imports sin usar
 ```
 Para probar el puente sin tocar el de verdad, arráncalo en otros puertos: `$env:OJ_PUENTE_PUERTO=8766; $env:OJ_PUENTE_PUERTO_HTTPS=8444; $env:OJ_ACCIONES_SIMULAR=1`.
