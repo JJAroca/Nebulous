@@ -1,0 +1,24 @@
+# Configuracion personal (copia de nebulous.example.toml)
+nebulous.toml
+
+# Secretos y datos personales: viven en ~/.openjarvis, pero por si acaso
+*.token
+*.dpapi
+*.key
+*.crt
+*.pem
+dispositivos.json
+https/
+logs/
+*.jsonl
+
+# Copias de seguridad y temporales
+*.bak
+*.v[0-9]*.bak
+__pycache__/
+*.pyc
+.venv/
+*.db
+
+# Notas internas de la migracion (no se publican)
+docs/_*.md

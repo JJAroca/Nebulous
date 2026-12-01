@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Centro de mando de __NOMBRE__</title>
+<link rel="icon" type="image/png" href="/icono.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icono.png">
+<meta name="theme-color" content="#0b1220">
+<style>
+  :root {
+    --noche: #0F1B2D;
+    --tinta: #18283F;
+    --tinta-2: #1F3350;
+    --laton: #C9A45C;
+    --laton-suave: #8C7443;
+    --pergamino: #E8E1CF;
+    --pergamino-2: #A9A491;
+    --senal: #6FB8A6;
+    --granate: #B5574F;
+    --ui: "Bahnschrift", "DIN Alternate", "Segoe UI", system-ui, sans-serif;
+    --voz: "Cambria", "Georgia", "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    display: flex; flex-direction: column;
+    background:
+      radial-gradient(1200px 700px at 18% 38%, #16263D 0%, var(--noche) 62%) fixed;
+    color: var(--pergamino);
+    font: 400 16px/1.45 var(--ui);
+    font-stretch: 100%;
+  }
+  :focus-visible { outline: 2px solid var(--laton); outline-offset: 3px; border-radius: 6px; }
+  button { font: inherit; color: inherit; }
+
+  /* ---------- Barra de instrumentos ---------- */
+  .instrumentos {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px;
+    padding: 18px 28px; border-bottom: 1px solid var(--tinta-2);
+  }
+  .marca { display: flex; align-items: baseline; gap: 14px; margin-right: auto; }
+  .marca h1 {
+    margin: 0; font-weight: 300; font-size: 30px; letter-spacing: .02em;
+    font-stretch: 75%; color: var(--laton);
+  }
+  .reloj { font-size: 30px; font-weight: 300; font-variant-numeric: tabular-nums; color: var(--pergamino-2); font-stretch: 75%; }
+  .lectura { display: flex; align-items: center; gap: 9px; font-size: 14px; color: var(--pergamino-2); }
+  .lectura strong { color: var(--pergamino); font-weight: 600; }
+  .piloto { width: 9px; height: 9px; border-radius: 50%; background: #3A4A63; flex: none; }
+  .piloto.on { background: var(--senal); box-shadow: 0 0 0 3px rgba(111,184,166,.16); }
+  .piloto.alerta { background: var(--granate); box-shadow: 0 0 0 3px rgba(181,87,79,.18); }
+  .medidor { width: 64px; height: 6px; border-radius: 3px; background: #2A3B57; overflow: hidden; }
+  .medidor > i { display: block; height: 100%; width: 0; background: var(--laton); transition: width .6s ease; }
+
+  .interruptor { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px;
+                 background: none; border: 0; padding: 4px 0; color: var(--pergamino-2); }
+  .interruptor .carril { width: 38px; height: 22px; border-radius: 11px; background: #2A3B57; position: relative; transition: background .2s; }
+  .interruptor .carril::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+                                border-radius: 50%; background: var(--pergamino-2); transition: transform .2s, background .2s; }
+  .interruptor[aria-checked="true"] .carril { background: rgba(181,87,79,.45); }
+  .interruptor[aria-checked="true"] .carril::after { transform: translateX(16px); background: var(--granate); }
+  .interruptor[aria-checked="true"] { color: var(--pergamino); }
+
+  /* ---------- Cuerpo ---------- */
+  main {
+    display: grid; grid-template-columns: minmax(300px, 380px) 1fr;
+    flex: 1; min-height: 0;
+  }
+  .mando { display: flex; flex-direction: column; align-items: center; justify-content: center;
+           gap: 22px; padding: 28px; border-right: 1px solid var(--tinta-2); }
+
+  /* La nebulosa: la pieza memorable. Reacciona a tu voz y a la del asistente. */
+  .dial { position: relative; width: 280px; height: 280px; border-radius: 50%; border: 0; padding: 0;
+          cursor: pointer; background: radial-gradient(circle at 50% 50%, #0A1220 0%, #0A1220 58%, transparent 71%);
+          touch-action: none; -webkit-user-select: none; user-select: none;
+          box-shadow: 0 0 0 1px rgba(201,164,92,.28), 0 0 0 9px rgba(201,164,92,.05); }
+  .dial canvas { position: absolute; inset: -30px; width: calc(100% + 60px); height: calc(100% + 60px); pointer-events: none; }
+  .dial:disabled { cursor: not-allowed; opacity: .55; }
+  .dial[hidden] { display: none; }
+  .rotulo { display: grid; justify-items: center; text-align: center; margin-top: -6px; }
+  .rotulo b { font-weight: 300; font-size: 30px; font-stretch: 75%; color: var(--laton); line-height: 1.1; }
+  .rotulo span { font-size: 13px; color: var(--pergamino-2); }
+  .dial[data-estado="grabando"] + .rotulo b { color: #F2C276; }
+
+  .ayuda { font-size: 13px; color: var(--pergamino-2); text-align: center; max-width: 30ch; margin: -8px 0 0; }
+
+  form.escribir { width: 100%; display: flex; gap: 8px; }
+  form.escribir input {
+    flex: 1; min-width: 0; background: var(--tinta); border: 1px solid var(--tinta-2); border-radius: 10px;
+    padding: 12px 14px; color: var(--pergamino); font: inherit;
+  }
+  form.escribir input::placeholder { color: #6E7A8C; }
+  form.escribir button { background: var(--laton); color: var(--noche); border: 0; border-radius: 10px;
+                         padding: 0 16px; font-weight: 600; cursor: pointer; }
+  form.escribir button:disabled { opacity: .5; cursor: wait; }
+  .opciones { width: 100%; display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--pergamino-2); }
+  .opciones label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+  .opciones input { accent-color: var(--laton); width: 15px; height: 15px; }
+
+  /* ---------- Conversación ---------- */
+  .derecha { display: grid; grid-template-rows: 1fr auto; min-height: 0; }
+  .conversacion { overflow-y: auto; padding: 30px 42px 18px; scroll-behavior: smooth; }
+  .vacio { color: var(--pergamino-2); font-family: var(--voz); font-size: 19px; max-width: 46ch; margin-top: 8vh; }
+  .turno { max-width: 68ch; margin: 0 0 26px; }
+  .turno .quien { font-size: 12px; color: var(--pergamino-2); margin-bottom: 4px; }
+  .turno.usuario { margin-left: auto; text-align: right; }
+  .turno.usuario .texto { display: inline-block; background: var(--tinta); border: 1px solid var(--tinta-2);
+                          border-radius: 14px 14px 4px 14px; padding: 10px 15px; text-align: left; }
+  .turno.asistente .texto { font-family: var(--voz); font-size: 19px; line-height: 1.55; color: var(--pergamino); }
+  .turno.asistente .texto p { margin: 0 0 .6em; }
+  .turno.asistente pre { font: 13.5px/1.5 Consolas, "Cascadia Mono", monospace; background: #0B1524; color: #D6E2E0;
+                      border-left: 3px solid var(--laton-suave); padding: 12px 14px; overflow-x: auto; border-radius: 6px; }
+  .turno.asistente code { font-family: Consolas, monospace; font-size: .85em; }
+  .turno.error .texto { color: var(--granate); font-family: var(--ui); font-size: 15px; }
+  .turno .meta { font-size: 12px; color: #6E7A8C; margin-top: 4px; }
+
+  /* ---------- Actividad ---------- */
+  .actividad { border-top: 1px solid var(--tinta-2); padding: 12px 42px 16px; height: 168px; overflow-y: auto;
+               font-size: 13px; color: var(--pergamino-2); }
+  .actividad { padding-top: 0; }
+  .actividad h2 { font-size: 13px; font-weight: 600; color: var(--pergamino); margin: 0 0 6px; padding-top: 12px;
+                  position: sticky; top: 0; background: var(--noche); }
+  .actividad ol { list-style: none; margin: 0; padding: 0; }
+  .actividad li { display: grid; grid-template-columns: 62px 1fr; gap: 10px; padding: 2px 0; }
+  .actividad time { font-variant-numeric: tabular-nums; color: #6E7A8C; }
+  .actividad li.nuevo { color: var(--pergamino); }
+
+  /* ---------- Acceso (tablet) ---------- */
+  dialog { background: var(--tinta); color: var(--pergamino); border: 1px solid var(--laton-suave); border-radius: 14px;
+           padding: 26px; max-width: 420px; }
+  dialog::backdrop { background: rgba(5,10,18,.7); }
+  dialog h2 { margin: 0 0 8px; font-weight: 400; font-family: var(--voz); font-size: 22px; }
+  dialog p { color: var(--pergamino-2); font-size: 14px; margin: 0 0 14px; }
+  dialog input { width: 100%; background: var(--noche); border: 1px solid var(--tinta-2); border-radius: 8px;
+                 padding: 11px 12px; color: var(--pergamino); font: 14px Consolas, monospace; }
+  dialog button { margin-top: 14px; background: var(--laton); color: var(--noche); border: 0; border-radius: 8px;
+                  padding: 10px 16px; font-weight: 600; cursor: pointer; }
+  [hidden] { display: none !important; }  /* que "hidden" gane a los display de las clases */
+  dialog .codigo { font: 600 44px/1.1 Consolas, monospace; letter-spacing: .25em; color: var(--laton);
+                   text-align: center; margin: 10px 0 6px; }
+  dialog .error { color: #E08A7A; min-height: 1.2em; }
+  .vincular { background: none; border: 1px solid var(--laton-suave); color: var(--pergamino); border-radius: 999px;
+              padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .vincular:hover { border-color: var(--laton); }
+
+  @media (max-width: 860px) {
+    body { height: auto; display: block; }
+    main { grid-template-columns: 1fr; }
+    .mando { border-right: 0; border-bottom: 1px solid var(--tinta-2); }
+    /* Telefono: que el campo de texto encoja y las opciones bajen de linea en vez de salirse */
+    form.escribir input { min-width: 0; flex: 1; }
+    .opciones { flex-wrap: wrap; justify-content: flex-start; }
+    .derecha { min-height: 70vh; }
+    .conversacion, .actividad { padding-left: 20px; padding-right: 20px; }
+    .instrumentos { padding: 14px 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<header class="instrumentos">
+  <div class="marca"><h1>__NOMBRE__</h1><span class="reloj" id="reloj">--:--</span></div>
+  <div class="lectura" id="lec-modelo"><span class="piloto"></span><span>Modelo local <strong>—</strong></span></div>
+  <div class="lectura" id="lec-vram" title="Memoria de la tarjeta gráfica">
+    <span>VRAM</span><span class="medidor"><i></i></span><strong>—</strong></div>
+  <div class="lectura" id="lec-telefono"><span class="piloto"></span><span>Teléfono <strong>sin contacto</strong></span></div>
+  <div class="lectura" id="lec-consola"><span class="piloto"></span><span>Consola web</span></div>
+  <button class="interruptor" id="gaming" role="switch" aria-checked="false"
+          title="Libera la tarjeta gráfica y envía todo a la nube">
+    <span class="carril"></span><span>Modo gaming</span></button>
+  <button class="vincular" id="vincular" hidden title="Da acceso a un teléfono o tablet con un código de 6 cifras">
+    Vincular dispositivo</button>
+</header>
+
+<main>
+  <section class="mando" aria-label="Hablar con __NOMBRE__">
+    <button class="dial" id="dial" data-estado="listo" aria-describedby="ayuda-dial" aria-label="Mantén pulsado para hablar">
+      <canvas id="nebulosa" aria-hidden="true"></canvas>
+    </button>
+    <div class="rotulo" aria-live="polite"><b id="dial-titulo">Hablar</b><span id="dial-sub">mantén pulsado</span></div>
+    <p class="ayuda" id="ayuda-dial">Mantén pulsado el dial (o la barra espaciadora) mientras hablas y suéltalo al terminar.</p>
+
+    <form class="escribir" id="form">
+      <label for="entrada" class="visually-hidden" hidden>Mensaje</label>
+      <input id="entrada" autocomplete="off" placeholder="O escribe tu pregunta…">
+      <button id="enviar" type="submit">Enviar</button>
+    </form>
+    <div class="opciones">
+      <label><input type="checkbox" id="opt-voz" checked> Responder en voz alta</label>
+      <label title="Usa Claude en vez del modelo local (necesita ANTHROPIC_API_KEY)"><input type="checkbox" id="opt-nube"> Enviar a la nube</label>
+    </div>
+  </section>
+
+  <section class="derecha">
+    <div class="conversacion" id="conversacion" aria-live="polite">
+      <p class="vacio" id="vacio">Buenas, señor. Pulse el dial y hábleme, o escriba abajo. Lo que pregunte desde el teléfono aparecerá en la actividad.</p>
+    </div>
+    <section class="actividad" aria-label="Actividad del sistema">
+      <h2>Actividad</h2>
+      <ol id="actividad"></ol>
+    </section>
+  </section>
+</main>
+
+<dialog id="acceso">
+  <form method="dialog" id="form-acceso">
+    <h2>Vincular este dispositivo</h2>
+    <p>En el PC, pulsa <b>Vincular dispositivo</b> en el centro de mando y escribe aquí el código de 6 cifras.
+       Solo hace falta una vez. (También vale el token del puente.)</p>
+    <input id="token-in" required autocomplete="off" spellcheck="false" inputmode="text"
+           aria-label="Código de 6 cifras o token del puente">
+    <p class="error" id="acceso-error" aria-live="polite"></p>
+    <button>Vincular</button>
+  </form>
+</dialog>
+
+<dialog id="dlg-codigo">
+  <form method="dialog">
+    <h2>Código para «<span id="codigo-nombre"></span>»</h2>
+    <p>Escríbelo en el teléfono o la tablet. Vale <span id="codigo-quedan">120</span> s y una sola vez.</p>
+    <div class="codigo" id="codigo-valor">------</div>
+    <button>Cerrar</button>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const esLocal = ["127.0.0.1", "localhost", "::1"].includes(location.hostname);
+  // "jarvis_token": nombre anterior de la clave (asi los dispositivos ya vinculados no tienen que repetirlo)
+  let token = localStorage.getItem("nebulous_token") || localStorage.getItem("jarvis_token") || "";
+  let ultimoEvento = 0, ocupado = false, estado = {};
+
+  // ---------- Nebulosa de partículas ----------
+  // Esfera de partículas ámbar: capa exterior, anillos inclinados y núcleo. Gira despacio en reposo,
+  // se expande con tu voz, se arremolina mientras piensa y late con la voz del asistente.
+  const neb = (() => {
+    const lienzo = $("nebulosa"), c = lienzo.getContext("2d");
+    const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let W = 0, H = 0, R = 0, dpr = 1;
+    function medir() {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      const r = lienzo.getBoundingClientRect();
+      W = lienzo.width = Math.max(1, Math.round(r.width * dpr));
+      H = lienzo.height = Math.max(1, Math.round(r.height * dpr));
+      R = Math.min(W, H) * 0.33;
+    }
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const P = [];
+    // Capa exterior: puntos sobre la esfera con algo de grosor.
+    for (let i = 0; i < 900; i++) {
+      const u = rnd(-1, 1), t = rnd(0, Math.PI * 2), s = Math.sqrt(1 - u * u);
+      P.push({ x: s * Math.cos(t), y: u, z: s * Math.sin(t), r: rnd(0.86, 1.06), tam: rnd(0.6, 1.7), h: rnd(28, 44), f: rnd(0, 6.28) });
+    }
+    // Anillos: tres órbitas inclinadas, con huecos para que parezcan trazos.
+    [[0.35, 0.2], [-0.55, 1.3], [1.1, 2.4]].forEach(([inc, rot]) => {
+      for (let i = 0; i < 260; i++) {
+        const a = rnd(0, Math.PI * 2);
+        if (Math.sin(a * 3 + rot) > 0.55) continue;
+        let x = Math.cos(a), y = 0, z = Math.sin(a);
+        const y2 = y * Math.cos(inc) - z * Math.sin(inc), z2 = y * Math.sin(inc) + z * Math.cos(inc);
+        const x3 = x * Math.cos(rot) - z2 * Math.sin(rot), z3 = x * Math.sin(rot) + z2 * Math.cos(rot);
+        P.push({ x: x3, y: y2, z: z3, r: rnd(0.62, 0.74), tam: rnd(0.8, 2.0), h: rnd(32, 48), f: rnd(0, 6.28) });
+      }
+    });
+    // Núcleo denso y brillante.
+    for (let i = 0; i < 220; i++) {
+      const u = rnd(-1, 1), t = rnd(0, Math.PI * 2), s = Math.sqrt(1 - u * u), k = Math.pow(Math.random(), 1.8);
+      P.push({ x: s * Math.cos(t), y: u, z: s * Math.sin(t), r: 0.05 + k * 0.3, tam: rnd(0.8, 2.2), h: rnd(38, 52), f: rnd(0, 6.28), nucleo: 1 });
+    }
+
+    // Destellos pre-renderizados (resplandor suave): mucho más baratos que shadowBlur por partícula.
+    function destello(r, g, b) {
+      const s = document.createElement("canvas"); s.width = s.height = 32;
+      const x = s.getContext("2d"), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, `rgba(255,${Math.min(255, g + 60)},${Math.min(255, b + 90)},1)`);
+      gr.addColorStop(0.22, `rgba(${r},${g},${b},.85)`);
+      gr.addColorStop(0.55, `rgba(${r},${Math.round(g * .6)},${Math.round(b * .4)},.22)`);
+      gr.addColorStop(1, "rgba(0,0,0,0)");
+      x.fillStyle = gr; x.fillRect(0, 0, 32, 32); return s;
+    }
+    const SPR = [destello(255, 150, 40), destello(255, 185, 80), destello(255, 220, 150)];
+    P.forEach((p) => { p.spr = SPR[p.nucleo ? 2 : p.h > 40 ? 1 : 0]; });
+    // Los anillos dejan estela al girar: guardan su posicion anterior en pantalla.
+    P.forEach((p, i) => { p.estela = !p.nucleo && p.r < 0.8; });
+
+    const MODOS = {   // velocidad de giro, brillo base, turbulencia
+      listo:     { giro: 0.0022, brillo: 0.55, turb: 0.010 },
+      grabando:  { giro: 0.0040, brillo: 0.75, turb: 0.020 },
+      pensando:  { giro: 0.0140, brillo: 0.65, turb: 0.060 },
+      hablando:  { giro: 0.0050, brillo: 0.80, turb: 0.025 },
+    };
+    let modo = MODOS.listo, nivel = 0, objetivo = 0, ang = 0.6, t = 0, raf = 0;
+
+    function cuadro() {
+      t += 1; ang += modo.giro + nivel * 0.01;
+      nivel += (objetivo - nivel) * 0.18;
+      const exp = 1 + nivel * 0.28, brillo = Math.min(1.25, modo.brillo + nivel * 0.7);
+      const cx = W / 2, cy = H / 2, ca = Math.cos(ang), sa = Math.sin(ang), inc = 0.32 + Math.sin(t * 0.004) * 0.06;
+      const ci = Math.cos(inc), si = Math.sin(inc);
+      c.clearRect(0, 0, W, H);
+      c.globalCompositeOperation = "lighter";
+      // Halo del núcleo.
+      const halo = c.createRadialGradient(cx, cy, 0, cx, cy, R * (0.55 + nivel * 0.35));
+      halo.addColorStop(0, `rgba(255,205,130,${0.55 * brillo})`);
+      halo.addColorStop(0.35, `rgba(240,140,45,${0.22 * brillo})`);
+      halo.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = halo; c.fillRect(0, 0, W, H);
+      for (const p of P) {
+        const tb = 1 + Math.sin(t * 0.03 + p.f) * modo.turb * (p.nucleo ? 3 : 1);
+        const rr = p.r * tb * (p.nucleo ? 1 + nivel * 0.6 : exp);
+        let x = p.x * rr, y = p.y * rr, z = p.z * rr;
+        const x1 = x * ca - z * sa, z1 = x * sa + z * ca;          // giro horizontal
+        const y2 = y * ci - z1 * si, z2 = y * si + z1 * ci;        // inclinación
+        const persp = 1 / (1.9 - z2 * 0.55);
+        const px = cx + x1 * R * persp * 1.9, py = cy + y2 * R * persp * 1.9;
+        const prof = 0.25 + (z2 + 1) * 0.45;                       // lo de atrás, más tenue
+        const a = Math.min(1, prof * brillo * (p.nucleo ? 0.85 : 0.7));
+        if (p.estela && p.px !== undefined) {                      // trazo desde la posición anterior
+          c.strokeStyle = `rgba(255,170,70,${a * 0.55})`;
+          c.lineWidth = 1.1 * dpr;
+          c.beginPath(); c.moveTo(p.px, p.py); c.lineTo(px, py); c.stroke();
+        }
+        p.px = px; p.py = py;
+        const tam = p.tam * dpr * (2.6 + prof * 2.4) * (p.nucleo ? 1.2 : 1);
+        c.globalAlpha = a;
+        c.drawImage(p.spr, px - tam / 2, py - tam / 2, tam, tam);
+        c.globalAlpha = 1;
+      }
+      c.globalCompositeOperation = "source-over";
+      if (!quieto) raf = requestAnimationFrame(cuadro);
+    }
+    medir(); cuadro();
+    window.addEventListener("resize", () => { medir(); if (quieto) cuadro(); });
+    return {
+      modo(m) { modo = MODOS[m] || MODOS.listo; if (quieto) cuadro(); },
+      nivel(v) { objetivo = Math.max(0, Math.min(1, v)); if (quieto) cuadro(); },
+    };
+  })();
+
+  window.nebulosa = neb;  // para probar estados desde la consola del navegador
+
+  // Mide el volumen de una fuente de audio y mueve la nebulosa (tu micro o la voz del asistente).
+  let audioCtx = null;
+  function seguirNivel(fuente) {
+    const an = audioCtx.createAnalyser(); an.fftSize = 512;
+    fuente.connect(an);
+    const d = new Uint8Array(an.fftSize); let activo = true;
+    (function bucle() {
+      if (!activo) return;
+      an.getByteTimeDomainData(d);
+      let s = 0; for (const v of d) s += (v - 128) ** 2;
+      neb.nivel(Math.min(1, Math.sqrt(s / d.length) / 38));
+      requestAnimationFrame(bucle);
+    })();
+    return () => { activo = false; neb.nivel(0); };
+  }
+
+  // ---------- Reloj ----------
+  const tic = () => { $("reloj").textContent = new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }); };
+  tic(); setInterval(tic, 10000);
+
+  // ---------- API ----------
+  async function api(ruta, opciones = {}) {
+    const r = await fetch(ruta, { ...opciones, headers: { ...(opciones.headers || {}), Authorization: "Bearer " + token } });
+    if (r.status === 401) { pedirToken(); throw new Error("Falta el token del puente."); }
+    return r;
+  }
+  const json = async (ruta, opciones) => (await api(ruta, opciones)).json();
+
+  function pedirToken() {
+    if (esLocal || $("acceso").open) return;
+    $("acceso").showModal();
+  }
+  $("form-acceso").addEventListener("submit", async (ev) => {
+    const valor = $("token-in").value.trim();
+    if (/^\d{6}$/.test(valor)) {
+      // Codigo de vinculacion: el PC lo cambia por un token propio de este dispositivo (revocable).
+      ev.preventDefault();
+      $("acceso-error").textContent = "";
+      try {
+        const r = await fetch("/api/vincular", { method: "POST", headers: { "Content-Type": "application/json" },
+                                                  body: JSON.stringify({ codigo: valor }) });
+        const d = await r.json();
+        if (!r.ok) { $("acceso-error").textContent = r.status === 429 ? "Demasiados intentos: espera 15 minutos." : "Código incorrecto o caducado. Pide otro en el PC."; return; }
+        token = d.token; localStorage.setItem("nebulous_token", token);
+        $("acceso").close(); turno("error", `Dispositivo vinculado como «${d.nombre}».`);
+      } catch (e) { $("acceso-error").textContent = "No hay conexión con el PC."; return; }
+    } else {
+      token = valor; localStorage.setItem("nebulous_token", token);
+    }
+    refrescar(); actividad();
+  });
+
+  // En el PC: generar un codigo para vincular un telefono o tablet.
+  if (esLocal) {
+    $("vincular").hidden = false;
+    let cuenta = null;
+    $("vincular").addEventListener("click", async () => {
+      const nombre = (prompt("Nombre del dispositivo (p. ej. Movil, Tablet):", "Movil") || "").trim();
+      if (!nombre) return;
+      try {
+        const d = await json("/api/vincular/codigo", { method: "POST", headers: { "Content-Type": "application/json" },
+                                                       body: JSON.stringify({ nombre }) });
+        if (!d.codigo) { alert(d.error || "No se pudo crear el código."); return; }
+        $("codigo-nombre").textContent = d.nombre; $("codigo-valor").textContent = d.codigo;
+        let quedan = d.validez_s; $("codigo-quedan").textContent = quedan;
+        clearInterval(cuenta);
+        cuenta = setInterval(() => {
+          quedan -= 1; $("codigo-quedan").textContent = Math.max(0, quedan);
+          if (quedan <= 0) { clearInterval(cuenta); $("codigo-valor").textContent = "caducado"; }
+        }, 1000);
+        $("dlg-codigo").showModal();
+      } catch (e) { alert("No hay conexión con el puente."); }
+    });
+  }
+
+  // ---------- Estado (cada 3 s) ----------
+  function lectura(id, on, texto, alerta = false) {
+    const el = $(id), p = el.querySelector(".piloto");
+    if (p) { p.classList.toggle("on", on && !alerta); p.classList.toggle("alerta", alerta); }
+    if (texto !== undefined) el.querySelector("strong").textContent = texto;
+  }
+  function haceTexto(s) {
+    if (s == null) return "sin contacto";
+    if (s < 60) return "ahora";
+    if (s < 3600) return `hace ${Math.round(s / 60)} min`;
+    return `hace ${Math.round(s / 3600)} h`;
+  }
+  async function refrescar() {
+    try {
+      estado = await json("/api/estado");
+      const m = estado.modelos.map((x) => x.nombre).join(", ");
+      if (estado.gaming) lectura("lec-modelo", false, "apagado (gaming)", true);
+      else lectura("lec-modelo", estado.ollama, estado.ollama ? (m || "en espera") : "apagado");
+      if (estado.vram) {
+        const pct = Math.round((estado.vram.usada_mb / estado.vram.total_mb) * 100);
+        $("lec-vram").querySelector("i").style.width = pct + "%";
+        lectura("lec-vram", true, `${(estado.vram.usada_mb / 1024).toFixed(1)}/${Math.round(estado.vram.total_mb / 1024)} GB`);
+      }
+      lectura("lec-telefono", estado.telefono.hace_s != null && estado.telefono.hace_s < 600, haceTexto(estado.telefono.hace_s));
+      lectura("lec-consola", estado.consola_web);
+      $("gaming").setAttribute("aria-checked", String(estado.gaming));
+      // Recien abierto: Whisper, el modelo y la voz se cargan durante ~10-20 s.
+      const prep = estado.preparando || [];
+      if (prep.length && !ocupado && !rec) estadoDial("pensando", "Preparándose", "cargando " + prep.join(", "));
+      else if (!prep.length && $("dial-titulo").textContent === "Preparándose") estadoDial("listo", "Hablar", "mantén pulsado");
+    } catch (e) {
+      lectura("lec-modelo", false, token ? "sin conexión con el puente" : "falta el token", true);
+    }
+  }
+
+  // ---------- Actividad (cada 2 s) ----------
+  async function actividad() {
+    try {
+      const { eventos } = await json("/api/actividad?desde=" + ultimoEvento);
+      const ol = $("actividad");
+      ol.querySelectorAll(".nuevo").forEach((li) => li.classList.remove("nuevo"));
+      for (const e of eventos) {
+        ultimoEvento = e.id;
+        const li = document.createElement("li"); li.className = "nuevo";
+        li.innerHTML = `<time></time><span></span>`;
+        li.firstChild.textContent = e.hora; li.lastChild.textContent = e.texto;
+        ol.appendChild(li);
+      }
+      while (ol.children.length > 60) ol.firstChild.remove();
+      if (eventos.length) ol.parentElement.scrollTop = ol.parentElement.scrollHeight;
+    } catch (e) {}
+  }
+
+  // ---------- Conversación ----------
+  function renderRespuesta(texto) {
+    const frag = document.createDocumentFragment();
+    texto.split(/```/).forEach((trozo, i) => {
+      if (i % 2) {                       // bloque de código
+        const pre = document.createElement("pre");
+        pre.textContent = trozo.replace(/^[a-zA-Z0-9_+-]*\n/, "");
+        frag.appendChild(pre);
+      } else {
+        trozo.split(/\n{2,}/).map((s) => s.trim()).filter(Boolean).forEach((par) => {
+          const p = document.createElement("p");
+          par.split(/(`[^`]+`)/).forEach((t) => {
+            if (t.startsWith("`") && t.endsWith("`")) { const c = document.createElement("code"); c.textContent = t.slice(1, -1); p.appendChild(c); }
+            else p.appendChild(document.createTextNode(t.replace(/\*\*/g, "")));
+          });
+          frag.appendChild(p);
+        });
+      }
+    });
+    return frag;
+  }
+  function turno(quien, texto, meta) {
+    $("vacio")?.remove();
+    const div = document.createElement("div");
+    div.className = "turno " + quien;
+    const q = document.createElement("div"); q.className = "quien";
+    q.textContent = quien === "usuario" ? "Usted" : quien === "asistente" ? "__NOMBRE__" : "Aviso";
+    const t = document.createElement("div"); t.className = "texto";
+    if (quien === "asistente") t.appendChild(renderRespuesta(texto)); else t.textContent = texto;
+    div.append(q, t);
+    if (meta) { const m = document.createElement("div"); m.className = "meta"; m.textContent = meta; div.appendChild(m); }
+    $("conversacion").appendChild(div);
+    $("conversacion").scrollTop = $("conversacion").scrollHeight;
+    return div;
+  }
+
+  function estadoDial(e, titulo, sub) {
+    $("dial").dataset.estado = e; $("dial-titulo").textContent = titulo; $("dial-sub").textContent = sub;
+    neb.modo(e);
+  }
+
+  async function preguntar(texto) {
+    if (!texto || ocupado) return;
+    ocupado = true; $("enviar").disabled = true;
+    turno("usuario", texto);
+    estadoDial("pensando", "Pensando", "un momento, señor");
+    const t0 = performance.now();
+    try {
+      const nube = $("opt-nube").checked;
+      const r = await json("/consulta", { method: "POST", headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify({ texto, source: "pc", nube }) });
+      if (!r.ok) { turno("error", r.voz || r.error || "__NOMBRE__ no pudo responder."); return; }
+      const seg = ((performance.now() - t0) / 1000).toFixed(0);
+      turno("asistente", r.respuesta, `${nube || estado.gaming ? "Respondió la nube" : "Respondió el modelo local"} en ${seg} s`);
+      if ($("opt-voz").checked) await decir(r.respuesta);
+    } catch (e) {
+      turno("error", "No hay conexión con el puente. Comprueba que la ventana de __NOMBRE__ está abierta.");
+    } finally {
+      ocupado = false; $("enviar").disabled = false; estadoDial("listo", "Hablar", "mantén pulsado");
+    }
+  }
+
+  // Voz frase a frase: suena la primera mientras el PC genera la siguiente.
+  async function decir(texto) {
+    estadoDial("pensando", "Preparando", "la voz de __NOMBRE__");
+    const pedir = (n) => api("/hablar", { method: "POST", headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify({ texto, frase: n }) })
+      .then(async (r) => (r.status === 200 ? { blob: await r.blob(), porFrases: r.headers.has("X-Voz-Frase") } : null))
+      .catch(() => null);
+    let siguiente = pedir(0);
+    for (let n = 0; n < 12; n++) {
+      const trozo = await siguiente;
+      if (!trozo) break;
+      // Un puente antiguo ignora "frase" y devuelve todo el audio: entonces se reproduce una sola vez.
+      siguiente = trozo.porFrases ? pedir(n + 1) : Promise.resolve(null);
+      await reproducir(trozo.blob);
+    }
+  }
+
+  async function reproducir(blob) {
+    try {
+      const audio = new Audio(URL.createObjectURL(blob));
+      estadoDial("hablando", "__NOMBRE__", "hablando");
+      let parar = () => {};
+      try {   // la nebulosa late con la voz del asistente
+        audioCtx = audioCtx || new AudioContext();
+        const fuente = audioCtx.createMediaElementSource(audio);
+        fuente.connect(audioCtx.destination);
+        parar = seguirNivel(fuente);
+      } catch (e) {}
+      await audio.play().catch(() => {});
+      await new Promise((res) => { audio.onended = res; audio.onerror = res; });
+      parar();
+    } catch (e) {}
+  }
+
+  $("form").addEventListener("submit", (ev) => {
+    ev.preventDefault(); const t = $("entrada").value.trim(); $("entrada").value = ""; preguntar(t);
+  });
+
+  // ---------- Modo gaming ----------
+  $("gaming").addEventListener("click", async () => {
+    const activar = $("gaming").getAttribute("aria-checked") !== "true";
+    const aviso = activar
+      ? "Activar el modo gaming apaga el modelo local, libera la tarjeta gráfica y cierra la consola web. Las respuestas irán a la nube."
+      : "Desactivar el modo gaming vuelve a encender el modelo local.";
+    if (!confirm(aviso)) return;
+    turno("error", activar ? "Activando el modo gaming…" : "Volviendo al modelo local…");
+    try { await json(activar ? "/gaming/on" : "/gaming/off", { method: "POST" }); } catch (e) {}
+    refrescar();
+  });
+
+  // ---------- Micrófono: mantener para hablar ----------
+  const dial = $("dial");
+  const micDisponible = !!(navigator.mediaDevices && window.MediaRecorder && window.isSecureContext);
+  if (!micDisponible) {
+    // Fuera del PC (tablet): el navegador no da micrófono sin HTTPS, así que el dial no aporta nada.
+    dial.disabled = true; dial.hidden = true; document.querySelector(".rotulo").hidden = true;
+    $("ayuda-dial").textContent = location.protocol === "http:"
+      ? `Para hablarle con la voz desde aquí, abre https://${location.hostname}:__PUERTO_HTTPS__ (con el certificado de __NOMBRE__ instalado). Desde esta página puedes escribirle.`
+      : "Este navegador no permite el micrófono. Puedes escribirle.";
+    const v = $("vacio"); if (v) v.textContent = "Buenas, señor. Escríbame cuando quiera. Lo que pregunte desde el teléfono aparecerá en la actividad.";
+  }
+  let rec = null, trozos = [], flujo = null, inicio = 0, pararNivel = () => {};
+
+  async function empezar() {
+    if (ocupado || rec) return;
+    try {
+      flujo = flujo || await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch (e) { turno("error", "No tengo permiso para usar el micrófono. Actívalo en el candado de la barra de direcciones."); return; }
+    trozos = []; inicio = performance.now();
+    const tipo = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm";
+    rec = new MediaRecorder(flujo, { mimeType: tipo });
+    rec.ondataavailable = (e) => e.data.size && trozos.push(e.data);
+    rec.start();
+    estadoDial("grabando", "Le escucho", "suelte al terminar");
+    // La nebulosa se expande con tu voz.
+    audioCtx = audioCtx || new AudioContext();
+    pararNivel = seguirNivel(audioCtx.createMediaStreamSource(flujo));
+  }
+
+  async function terminar() {
+    if (!rec) return;
+    const r = rec; rec = null;
+    pararNivel();
+    if (performance.now() - inicio < 600) { r.stop(); estadoDial("listo", "Hablar", "mantén pulsado"); return; }
+    const listo = new Promise((res) => (r.onstop = res));
+    r.stop(); await listo;
+    estadoDial("pensando", "Escuchado", "transcribiendo");
+    try {
+      const res = await json("/transcribir?formato=webm", { method: "POST", headers: { "Content-Type": "application/octet-stream" },
+                                                           body: new Blob(trozos, { type: "audio/webm" }) });
+      if (!res.texto) { turno("error", "No le he entendido, señor. Pruebe a hablar un poco más cerca."); estadoDial("listo", "Hablar", "mantén pulsado"); return; }
+      preguntar(res.texto);
+    } catch (e) { turno("error", "No pude transcribir el audio."); estadoDial("listo", "Hablar", "mantén pulsado"); }
+  }
+
+  dial.addEventListener("pointerdown", (e) => { e.preventDefault(); dial.setPointerCapture(e.pointerId); empezar(); });
+  dial.addEventListener("pointerup", terminar);
+  dial.addEventListener("pointercancel", terminar);
+  let espacio = false;
+  document.addEventListener("keydown", (e) => {
+    if (e.code !== "Space" || espacio || e.target === $("entrada") || dial.disabled) return;
+    e.preventDefault(); espacio = true; empezar();
+  });
+  document.addEventListener("keyup", (e) => {
+    if (e.code !== "Space" || !espacio) return; e.preventDefault(); espacio = false; terminar();
+  });
+
+  // ---------- Arranque ----------
+  async function arrancar() {
+    if (esLocal) { try { token = (await (await fetch("/api/token")).json()).token; } catch (e) {} }
+    else if (!token) pedirToken();
+    // Sin vincular no se consulta nada (evita peticiones sin token mientras se escribe el codigo).
+    const vinculado = () => esLocal || !!token;
+    if (vinculado()) { refrescar(); actividad(); }
+    setInterval(() => vinculado() && refrescar(), 3000); setInterval(() => vinculado() && actividad(), 2000);
+  }
+  arrancar();
+})();
+</script>
+</body>
+</html>

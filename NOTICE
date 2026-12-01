@@ -1,0 +1,16 @@
+Nebulous
+Copyright 2026 JJAroca
+
+Este proyecto se distribuye bajo la Licencia Apache 2.0 (ver LICENSE).
+
+Nebulous es una capa propia que funciona sobre OpenJarvis y lo usa como dependencia
+(no incluye su codigo):
+  OpenJarvis - https://github.com/open-jarvis/openjarvis
+  Copyright 2025 The OpenJarvis Authors - Licencia Apache 2.0
+
+Tambien usa, como dependencias instaladas aparte (no incluidas en este repositorio):
+  Ollama, faster-whisper (Whisper de OpenAI), Kokoro TTS, bleak, PyTorch y las librerias
+  CUDA de NVIDIA, cada una bajo su propia licencia.
+
+"Nebulous" no esta afiliado a OpenJarvis, Spotify, WhatsApp, Valve, Epic Games,
+Microsoft ni Marvel. Las marcas citadas pertenecen a sus duenos.

@@ -1,0 +1,33 @@
+# Configuracion de Nebulous. Copia este archivo como `nebulous.toml` (no se sube a git) y ajustalo.
+# Todo es opcional: lo que no pongas usa el valor por defecto o se detecta solo.
+
+[asistente]
+nombre = "Nebulous"
+# Como puede escribir Whisper el nombre (minusculas, sin tildes). Se ignoran al reconocer ordenes.
+# variantes = ["nebulous", "nebulus", "nebulos", "nebuloso", "nebula"]
+# Nombres anteriores que quieres que siga aceptando:
+# variantes_extra = ["jarvis"]
+# Nombre del agente donde se guarda el historial del telefono (pagina Agentes de OpenJarvis):
+# nodo_movil = "Nodo movil"
+
+[red]
+# Subred que puede hablar con el puente. Vacio = la /24 de la IP del PC (p. ej. 192.168.1.0/24).
+# subred = "192.168.1.0/24"
+puerto = 8765        # HTTP (telefono con Termux, y el propio PC)
+puerto_https = 8443  # HTTPS (micro en el movil/tablet; ver pc/crear_certificados.ps1)
+
+[openjarvis]
+carpeta = 'C:\Proyectos\OpenJarvis'   # donde clonaste OpenJarvis (con su .venv)
+
+[luces]
+# Controlador LED Bluetooth (ELK-BLEDOM / MELK, el de apps como LotusLamp X).
+# Encuentralo con:  python puente\luces.py buscar
+# direccion = "AA:BB:CC:DD:EE:FF"
+# nombre = "MELK-..."
+
+# Apps extra o con otro identificador en tu PC. "inicio" = nombre en el menu Inicio (regex),
+# o "abrir" = AppID exacto de Get-StartApps. "cerrar" = nombre del proceso.
+# [apps.obsidian]
+# nombre = "Obsidian"
+# inicio = "^Obsidian$"
+# cerrar = "Obsidian.exe"

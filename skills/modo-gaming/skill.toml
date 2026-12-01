@@ -1,0 +1,20 @@
+[skill]
+name = "modo-gaming"
+description = "Modo gaming: accion=on libera Ollama/VRAM, cierra la GUI de OpenJarvis y enruta todo a la nube (Claude); accion=off restaura el modelo local en Ollama; accion=estado muestra el estado."
+version = "0.1.0"
+author = "Nebulous"
+tags = ["windows", "gaming", "routing"]
+required_capabilities = ["code:execute"]
+user_invocable = true
+# Solo se ejecuta cuando tu lo pides; el modelo no puede invocarla por su cuenta.
+disable_model_invocation = true
+
+# Uso:
+#   jarvis skill run modo-gaming -a accion=on
+#   jarvis skill run modo-gaming -a accion=off
+#   jarvis skill run modo-gaming -a accion=estado
+[[skill.steps]]
+tool_name = "shell_exec"
+# shell_exec usa cmd.exe y conserva USERPROFILE: la ruta vale en cualquier PC sin editarla.
+arguments_template = '{"command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"%USERPROFILE%/.openjarvis/skills/modo-gaming/scripts/modo-gaming.ps1\" -Accion {accion}", "timeout": 120}'
+output_key = "resultado"

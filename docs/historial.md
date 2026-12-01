@@ -1,0 +1,45 @@
+# Historial de decisiones
+
+Qué se hizo, en qué orden y **por qué**. Útil para personas y para herramientas de IA que retomen el proyecto.
+
+## Noviembre de 2026: de OpenJarvis a asistente propio
+
+| Fecha | Cambio | Por qué |
+|---|---|---|
+| 26-11 | OpenJarvis instalado con `uv sync`, sin el instalador | Aislado y reversible |
+| 26-11 | Modelo local `qwen2.5:3b` en Ollama, con enrutado híbrido a Claude | Cabe en 6 GB de VRAM, y la nube queda solo para cuando se pida |
+| 26-11 | Skill `modo-gaming` | Liberar la GPU al jugar sin cerrar nada a mano |
+| 27-11 | Puente HTTP propio para el teléfono (Termux) | OpenJarvis no expone endpoints para ejecutar skills; hacía falta una lista cerrada propia |
+| 27-11 | Transcripción con Whisper en el PC en vez del reconocimiento de Android | El de Android cortaba frases; Whisper con VAD es más fiable y la voz no pasa por Google |
+| 27-11 | Voz Kokoro `em_alex`, personalidad formal en español ("señor") | El estilo de mayordomo que se buscaba. El prompt de fábrica forzaba "OpenJarvis", por eso se sobrescribe |
+| 27-11 | Arranque unificado con Job Object | Una ventana que lo arranca todo, y al cerrarla se apaga todo |
+| 27-11 | Centro de mando web con nebulosa de partículas | Interfaz propia; la nebulosa hace de botón para hablar y reacciona a la voz |
+| 30-11 | **Rendimiento:** Ollama directo en vez de `jarvis ask` | Arrancar la CLI costaba unos 12 s por consulta; las respuestas pasaron de 40 s a 1-2 s |
+| 30-11 | Voz frase a frase | Empieza a hablar en ~1 s en vez de ~3,5 s |
+| 30-11 | **Acciones** por reglas, con niveles verde y amarillo, y auditoría | Un modelo de 3B no debe ejecutar nada; los efectos salen solo de reglas revisables |
+| 30-11 | WhatsApp solo deja el mensaje escrito | Leer o enviar solo exige herramientas no oficiales que pueden **banear el número** |
+| 30-11 | Whisper en GPU, precarga ordenada con pruebas de calentamiento | La primera consulta tras abrir pasó de 16 s a 3 s; la transcripción, de 2,8 s a 0,6 s |
+| 30-11 | Spotify con la API oficial (PKCE) | La automatización no oficial es frágil; la API oficial exige Premium para controlar la reproducción |
+| 30-11 | Juegos: "juega X" activa el modo gaming; cierre seguro en dos pasos | Petición del usuario; cerrar como al pulsar la X da al juego la oportunidad de guardar |
+| 30-11 | Luces LED por Bluetooth LE desde el PC | El controlador (familia ELK/MELK) se probó con una secuencia visual de 9 comandos |
+| 30-11 | Luces y volumen por **palabras clave** | Las frases reales ("enciende las luces de la habitación porfavor") no encajaban en reglas exactas, y el modelo inventaba que no tenía acceso |
+| 30-11 | HTTPS en la red local, tokens por dispositivo, vinculación con código, PWA | Micrófono en el móvil, revocación por dispositivo y nada de tokens largos tecleados a mano |
+
+## Descartado (y por qué)
+
+- **Automatizar claude.ai o gemini.google.com** (navegador, cookies de sesión o controlar la app de escritorio): viola sus condiciones de uso, expone la sesión completa y es frágil. La alternativa prevista son las CLI oficiales (`claude -p`, `gemini -p`).
+- **Inventar un algoritmo de cifrado propio:** la criptografía casera suele tener fallos. Lo que debe ser propio son las **claves**, usando algoritmos estándar (WireGuard, TLS, ChaCha20-Poly1305).
+- **Abrir puertos en el router** para usarlo fuera de casa: expondría el puente a internet.
+
+## Diciembre de 2026
+
+| Fecha | Cambio | Por qué |
+|---|---|---|
+| 01-12 | Renombrado a **Nebulous** y publicado en GitHub | "Jarvis" es un personaje de Marvel; hacía falta un nombre propio para un repo público. Además, compartirlo y dar contexto a otras herramientas de IA |
+| 01-12 | Datos de cada PC en `nebulous.toml`; las apps se buscan en el menú Inicio | Que el repo funcione en cualquier PC y no contenga datos personales |
+
+## Pendiente
+
+- Acceso fuera de casa con Tailscale (WireGuard), más una capa de cifrado propia con claves acordadas al vincular.
+- Conector con las CLI oficiales de Claude y Gemini (búsqueda web y código complejo).
+- Efectos de luces ("modo fiesta"), botón Bixby en el teléfono Termux, tablet con HTTPS.

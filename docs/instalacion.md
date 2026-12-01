@@ -1,0 +1,98 @@
+# Instalación
+
+Todo se ejecuta **en tu PC con Windows**. Los pasos marcados como *(opcional)* se pueden saltar.
+
+## 1. OpenJarvis y el modelo local
+
+```powershell
+git clone https://github.com/open-jarvis/openjarvis C:\Proyectos\OpenJarvis
+cd C:\Proyectos\OpenJarvis
+uv sync --extra inference-cloud --extra server --extra voice --extra speech
+ollama pull qwen2.5:3b
+```
+Para no ocupar la GPU de más, conviene que el modelo se descargue de la memoria al rato de no usarlo:
+`[Environment]::SetEnvironmentVariable('OLLAMA_KEEP_ALIVE','2m','User')`.
+
+## 2. Nebulous
+
+```powershell
+git clone https://github.com/JJAroca/Nebulous C:\Proyectos\Nebulous
+cd C:\Proyectos\Nebulous
+Copy-Item nebulous.example.toml nebulous.toml      # y ajústalo (si OpenJarvis está en otra carpeta, etc.)
+```
+
+**Personalidad:**
+1. Copia `persona\SOUL.example.md` a `%USERPROFILE%\.openjarvis\SOUL.md`.
+2. Pon el texto de `persona\system_prompt.example.txt` en `[agent] default_system_prompt` de `%USERPROFILE%\.openjarvis\config.toml`.
+
+**Skill de modo gaming:**
+```powershell
+Copy-Item -Recurse skills\modo-gaming "$env:USERPROFILE\.openjarvis\skills\"
+```
+
+**Arranque.** Crea un acceso directo en el escritorio con este destino e icono `pc\nebulous.ico`:
+`powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Proyectos\Nebulous\pc\nebulous-inicio.ps1`
+
+## 3. Firewall (como administrador, una sola vez)
+
+Solo hace falta si usarás el móvil, la tablet o Termux. Abre los puertos solo para tu red local:
+```powershell
+$py  = & C:\Proyectos\OpenJarvis\.venv\Scripts\python.exe -c "import sys; print(sys._base_executable)"
+$red = (Get-NetIPConfiguration | ? { $_.IPv4DefaultGateway } | Select -First 1).IPv4Address.IPAddress -replace '\.\d+$','.0/24'
+New-NetFirewallRule -DisplayName "Nebulous HTTP (TCP 8765)"  -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8765 -RemoteAddress $red -Profile Private -Program $py
+New-NetFirewallRule -DisplayName "Nebulous HTTPS (TCP 8443)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8443 -RemoteAddress $red -Profile Private -Program $py
+```
+La red WiFi debe estar marcada como **Privada** en Windows.
+
+## 4. Voz rápida en GPU *(opcional, NVIDIA)*
+
+```powershell
+cd C:\Proyectos\OpenJarvis
+uv pip install --python .venv\Scripts\python.exe nvidia-cublas-cu12 "nvidia-cudnn-cu12>=9,<10"
+```
+Son unos 1,9 GB. Whisper pasa de 2,8 s a 0,6 s por frase. **Un `uv sync` en OpenJarvis los borra**; si eso pasa, Whisper vuelve solo a la CPU.
+
+## 5. Spotify *(opcional, Premium)*
+
+1. En [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard), crea una app:
+   - Redirect URI: exactamente `http://127.0.0.1:8765/spotify/callback` (Spotify no acepta `localhost`);
+   - API: **Web API**.
+2. Guarda el Client ID, que queda cifrado: `python puente\spotify.py configurar`.
+3. Con Nebulous abierto, abre en el PC `http://127.0.0.1:8765/spotify/conectar` y acepta.
+
+## 6. Luces LED *(opcional, controladores ELK-BLEDOM/MELK)*
+
+```powershell
+cd C:\Proyectos\OpenJarvis; uv pip install --python .venv\Scripts\python.exe bleak
+C:\Proyectos\OpenJarvis\.venv\Scripts\python.exe C:\Proyectos\Nebulous\puente\luces.py buscar
+```
+Copia la dirección que aparezca en `[luces]` de `nebulous.toml`. Cierra la app del móvil (por ejemplo LotusLamp X) mientras Nebulous las usa: el controlador solo admite una conexión a la vez.
+
+## 7. WhatsApp *(opcional)*
+
+```powershell
+C:\Proyectos\OpenJarvis\.venv\Scripts\python.exe C:\Proyectos\Nebulous\puente\contactos.py agregar
+```
+Pide un alias (por ejemplo `mama`) y el número con código de país. El número no se ve mientras lo escribes y se guarda cifrado.
+
+## 8. Móvil o tablet con micrófono (HTTPS) *(opcional)*
+
+1. Genera los certificados: `powershell -ExecutionPolicy Bypass -File pc\crear_certificados.ps1`. Apunta la huella SHA-256 que muestra.
+2. Reinicia Nebulous.
+3. En el móvil, abre `http://IP-DEL-PC:8765/ca.crt` para descargar el certificado.
+4. Instálalo desde **Ajustes → Seguridad y privacidad → Más ajustes de seguridad → Instalar desde almacenamiento → Certificado de CA**. Comprueba la huella.
+5. En el centro de mando del PC, pulsa **Vincular dispositivo** → ponle un nombre → aparece un código de 6 cifras.
+6. En el móvil, abre `https://IP-DEL-PC:8443` y escribe el código.
+7. En Chrome, menú ⋮ → **Añadir a pantalla de inicio**.
+
+**Consejo:** fija la IP del PC con una reserva DHCP en el router. Si cambia, vuelve a generar los certificados.
+
+## 9. Teléfono con Termux *(opcional)*
+
+Ver [movil/README.md](../movil/README.md).
+
+## Comprobar
+
+```powershell
+C:\Proyectos\OpenJarvis\.venv\Scripts\python.exe C:\Proyectos\Nebulous\tests\probar_acciones.py
+```

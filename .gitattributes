@@ -1,0 +1,12 @@
+# Por defecto, git normaliza a LF en el repositorio
+* text=auto
+
+# Scripts de Termux (bash en Android): siempre LF
+*.sh text eol=lf
+
+# PowerShell: CRLF en Windows (Windows PowerShell 5.1)
+*.ps1 text eol=crlf
+
+# Binarios
+*.png binary
+*.ico binary
