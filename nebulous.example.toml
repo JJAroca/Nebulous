@@ -32,6 +32,10 @@ activo = true
 # pais = "ES"        # pais de las noticias RSS (ES, CL, MX, AR, CO...)
 # region = "es-es"   # region de ddgs
 
+[cine]
+# Estrenos y series con TMDB (clave gratuita: python puente\cine.py configurar)
+# pais = "CL"        # fechas de estreno de tu pais; sin esto, la region de Windows
+
 [openjarvis]
 carpeta = 'C:\Proyectos\OpenJarvis'   # donde clonaste OpenJarvis (con su .venv)
 

@@ -55,5 +55,8 @@ UBICACION: dict = _cfg.get("ubicacion", {})
 # activa = false la desactiva ("busca..." abre el navegador); region de ddgs; pais del RSS de noticias
 BUSQUEDA: dict = _cfg.get("busqueda", {})
 
+# --- Estrenos de cine y series (TMDB): pais = "CL" para las fechas de tu pais (si no, la region de Windows) ---
+CINE: dict = _cfg.get("cine", {})
+
 # --- Apps extra o con otro identificador en este PC (se suman/sobrescriben a las de acciones.py) --
 APPS: dict = _cfg.get("apps", {})

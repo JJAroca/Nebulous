@@ -262,7 +262,7 @@ def procesar(texto: str, origen: str, gaming=None, llm=None) -> str | None:
                 "y cuándo juega su equipo de fútbol.")
 
     # 2b. Recordatorios, el tiempo y el futbol (consultas de informacion; verde)
-    r = _info(texto, n, c, origen)
+    r = _info(texto, n, c, origen, llm)
     if r is not None:
         return r
 
@@ -530,6 +530,13 @@ def _buscar_y_resumir(texto: str, n: str, c: str, origen: str, llm) -> str | Non
     if not q or q.endswith(("en spotify", "en youtube")) or re.search(r"\ben (spotify|youtube)\b", c):
         return None
     noticias = bool(m.group("q2")) or bool(re.search(r"\b(noticias|ultima hora)\b", c))
+    return _resumir_busqueda(texto, q, noticias, origen, llm)
+
+
+def _resumir_busqueda(texto: str, q: str, noticias: bool, origen: str, llm) -> str:
+    """Busca `q` y el modelo local responde a `texto` usando solo los resultados (con la fuente al final)."""
+    import busqueda
+
     if SIMULAR:
         _auditar(origen, "busqueda", "verde", "ok")
         return f"Resultado de buscar «{q}» (simulado)."
@@ -556,12 +563,17 @@ def _buscar_y_resumir(texto: str, n: str, c: str, origen: str, llm) -> str | Non
 
 TIEMPO = re.compile(r"\b(que tiempo|el tiempo|el clima|que clima|la temperatura|que temperatura|cuantos grados|"
                     r"va a llover|llovera|llueve|esta lloviendo|hace frio|hace calor)\b")
+CUANDO = re.compile(r"^(?:cuando|que dia|en que fecha|que fecha|para cuando|a que hora)\s+(?:se\s+)?"
+                    r"(?:es|son|sera|seran|sale|salen|estrena|estrenan|lanza|lanzan|empieza|empiezan|comienza|"
+                    r"comienzan|abre|abren|llega|llegan|vuelve|vuelven|regresa|toca|tocan|celebra|juega|juegan|hay)\b")
+PERSONAL = re.compile(r"\b(mi|mis|tu|tus|nuestro|nuestra|nuestros|nuestras|me|te)\b")   # "cuándo es mi cita": no
 FUTBOL = re.compile(r"\b(?:cuando|a que hora|que dia)\s+(?:juega|tiene partido|es el (?:proximo )?partido d(?:el|e la|e))\s+"
                     r"(?P<eq>.+)$|\bproximo partido d(?:el|e la|e los|e)\s+(?P<eq2>.+)$")
 
 
-def _info(texto: str, n: str, c: str, origen: str) -> str | None:
-    """Recordatorios (locales), el tiempo (Open-Meteo) y partidos de futbol (football-data.org)."""
+def _info(texto: str, n: str, c: str, origen: str, llm=None) -> str | None:
+    """Recordatorios (locales), el tiempo (Open-Meteo), partidos de futbol (football-data.org), estrenos de cine y
+    series (TMDB) y, para el resto de "¿cuándo es…?", una busqueda en internet."""
     import recordatorios as rec
 
     # --- Recordatorios
@@ -646,6 +658,42 @@ def _info(texto: str, n: str, c: str, origen: str) -> str | None:
             return f"Hecho, señor. Se lo recordaré {rec.cuando_texto(aviso)}, media hora antes."
         return _pedir_confirmacion("futbol:recordar", futbol.frase(p) + " ¿Quiere que se lo recuerde media hora antes?",
                                    _recordar, origen)
+
+    # --- Estrenos de cine y proximos capitulos de series (TMDB, fecha de su pais)
+    import cine
+
+    if cine.FRASE.fullmatch(c) and cine.configurado():
+        if SIMULAR:
+            _auditar(origen, "cine", "verde", "ok")
+            return "Fecha de estreno (simulado)."
+        try:
+            r = cine.consultar(c)
+        except cine.CineError as exc:
+            return f"No pude consultar TMDB: {exc}."
+        if r:   # si TMDB no la conoce (p. ej. un videojuego), sigue abajo: busqueda en internet
+            _auditar(origen, "cine", "verde", "ok", {"obra": r["titulo"]})
+            aviso = datetime.combine(r["fecha"], datetime.min.time()).replace(hour=10) if r["futura"] else None
+            if not aviso or aviso <= datetime.now():
+                return cine.frase(r)
+
+            def _recordar_estreno(r=r, aviso=aviso):
+                que = "Estreno" if r["tipo"] == "pelicula" else "Nuevo capítulo"
+                rec.agregar(aviso, f"{que}: {r['titulo']}", origen)
+                return f"Hecho, señor. Se lo recordaré {rec.cuando_texto(aviso)}."
+            return _pedir_confirmacion("cine:recordar", cine.frase(r) + " ¿Quiere que se lo recuerde ese día?",
+                                       _recordar_estreno, origen)
+
+    # --- Cualquier otro "¿cuándo es / sale / se estrena…?": se busca en internet (el modelo no sabe lo reciente).
+    # Sin recordatorio automatico: las fechas de la web pueden ser viejas o de otro pais; si convence, se pide aparte.
+    mc = CUANDO.match(c)
+    if mc and not PERSONAL.search(c):
+        import busqueda
+
+        que = c[mc.end():].strip()
+        # "cuando sale gta 6" -> noticias de "gta 6 fecha": recientes y con fecha de publicacion (la web general
+        # daba Wikipedia primero, cuya introduccion no trae la fecha)
+        if que and busqueda.configurado():
+            return _resumir_busqueda(texto, f"{que} fecha", True, origen, llm)
     return None
 
 

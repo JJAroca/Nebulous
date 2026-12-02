@@ -42,6 +42,14 @@ HORA = re.compile(r"\ba\s+las?\s+(?P<h>\d{1,2}|una)(?:(?:\s+|:)(?P<m>\d{2})|\s+y
 DIAS = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
 DIA = re.compile(r"\b(?:pasado\s+manana|manana|hoy|esta\s+noche|esta\s+tarde|(?:el\s+|este\s+|el\s+proximo\s+)?"
                  r"(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo))\b")
+MESES_N = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+           "noviembre", "diciembre"]
+# "el 18 de diciembre", "18 de diciembre de 2027", "el 18/12", "el dia 18" (de este mes, o del siguiente si ya paso)
+FECHA = re.compile(rf"\b(?:el\s+)?(?:dia\s+)?(?P<d>\d{{1,2}})\s+de\s+(?P<mes>{'|'.join(MESES_N)})"
+                   r"(?:\s+(?:de|del)\s+(?P<a>\d{4}))?\b"
+                   # "el 24/12": acciones._normal cambia "/" por un espacio (misma longitud)
+                   r"|\bel\s+(?P<d2>\d{1,2})[/\s](?P<m2>\d{1,2})(?:[/\s](?P<a2>\d{4}))?\b"
+                   r"|\bel\s+dia\s+(?P<d3>\d{1,2})\b")
 LISTAR = re.compile(r"\b(que|cuales|mis)\s+recordatorios\b|\brecordatorios\s+(tengo|pendientes)\b|\blista\s+de\s+recordatorios\b")
 BORRAR = re.compile(r"^\s*(borra|borrar|elimina|eliminar|cancela|cancelar|quita|quitar)(me)?\s+(el\s+|los\s+|todos\s+los\s+)?recordatorios?\b")
 
@@ -141,6 +149,28 @@ def _hora(m: re.Match) -> tuple[int, int, str]:
     return h, mi, "ambigua"   # "a las 8": la proxima 8:00 o 20:00
 
 
+def _fecha(f: re.Match, ahora: datetime):
+    """date de una coincidencia de FECHA; sin año, la proxima vez que llegue ese dia. None si no existe."""
+    from datetime import date
+
+    try:
+        if f.group("d3"):
+            d = date(ahora.year, ahora.month, int(f.group("d3")))
+            if d < ahora.date():   # "el dia 5" ya paso este mes: el del mes siguiente
+                d = date(ahora.year + (ahora.month == 12), ahora.month % 12 + 1, d.day)
+            return d
+        dd = int(f.group("d") or f.group("d2"))
+        mm = MESES_N.index(f.group("mes")) + 1 if f.group("mes") else int(f.group("m2"))
+        anio = f.group("a") or f.group("a2")
+        if anio:
+            a = int(anio)
+            return date(a + 2000 if a < 100 else a, mm, dd)
+        d = date(ahora.year, mm, dd)
+        return d if d >= ahora.date() else date(ahora.year + 1, mm, dd)
+    except ValueError:   # 31 de febrero, mes 13...
+        return None
+
+
 def interpretar(original: str, n: str, ahora: datetime | None = None) -> tuple[datetime | None, str, str | None]:
     """(cuando, mensaje, error). `n` = original normalizado con la MISMA longitud (acciones._normal)."""
     ahora = (ahora or datetime.now()).replace(second=0, microsecond=0)
@@ -157,13 +187,20 @@ def interpretar(original: str, n: str, ahora: datetime | None = None) -> tuple[d
         quitar.append(rel.span())
     else:
         h = HORA.search(n)
-        dia = DIA.search(n[: h.start()] + " " * (h.end() - h.start()) + n[h.end():] if h else n)
-        if not h and not dia:
+        sin_hora = n[: h.start()] + " " * (h.end() - h.start()) + n[h.end():] if h else n
+        f = FECHA.search(sin_hora)
+        dia = None if f else DIA.search(sin_hora)
+        if not h and not dia and not f:
             return None, "", "¿Para cuándo se lo recuerdo, señor? Por ejemplo: «en 30 minutos» o «mañana a las 9»."
         base = ahora.date()
         texto_dia = re.sub(r"\s+", " ", dia.group(0)) if dia else ""
         tarde = "noche" in texto_dia or "tarde" in texto_dia
-        if "pasado manana" in texto_dia:
+        if f:
+            base = _fecha(f, ahora)
+            if base is None:
+                return None, "", "No entiendo esa fecha, señor. Dígamela así: «el 18 de diciembre»."
+            dia = f   # fecha fija: cuenta como dia elegido (para quitarla del mensaje y no saltar al dia siguiente)
+        elif "pasado manana" in texto_dia:
             base += timedelta(days=2)
         elif "manana" in texto_dia:
             base += timedelta(days=1)

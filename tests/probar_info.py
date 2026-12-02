@@ -10,8 +10,9 @@ from pathlib import Path
 
 tmp = Path(tempfile.mkdtemp(prefix="nebulous-info-"))
 os.environ.update(OJ_RECORDATORIOS=str(tmp / "rec.json"), OJ_FUTBOL=str(tmp / "futbol.dpapi"),
-                  OJ_CONTACTOS=str(tmp / "c.dpapi"), NEBULOUS_CONFIG=str(tmp / "nebulous.toml"))
-(tmp / "nebulous.toml").write_text('[ubicacion]\nciudad = "Ciudad de Prueba"\n', encoding="utf-8")
+                  OJ_CONTACTOS=str(tmp / "c.dpapi"), OJ_CINE=str(tmp / "cine.dpapi"),
+                  NEBULOUS_CONFIG=str(tmp / "nebulous.toml"))
+(tmp / "nebulous.toml").write_text('[ubicacion]\nciudad = "Ciudad de Prueba"\n[cine]\npais = "CL"\n', encoding="utf-8")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "puente"))
 import acciones  # noqa: E402
 import futbol  # noqa: E402
@@ -51,6 +52,13 @@ CASOS = [
     ("Recordatorio en media hora llamar a Juan", "2026-12-01 14:20", "Llamar a Juan"),
     ("No me dejes olvidar mañana a las 9 pagar la luz", "2026-12-02 09:00", "Pagar la luz"),
     ("Recuérdame a las 9", "2026-12-01 21:00", "Recordatorio"),
+    # Fechas concretas
+    ("Recuérdame el 18 de diciembre ir al cine", "2026-12-18 09:00", "Ir al cine"),
+    ("Recuérdame el 18 de diciembre a las 8 de la noche ir al cine", "2026-12-18 20:00", "Ir al cine"),
+    ("Pon una alarma el 24/12 a las 8", "2026-12-24 08:00", "Alarma"),
+    ("Recuérdame el 5 de enero pagar el arriendo", "2027-01-05 09:00", "Pagar el arriendo"),
+    ("Recuérdame el día 15 llamar al banco", "2026-12-15 09:00", "Llamar al banco"),
+    ("Recuérdame el 3 de marzo de 2027 a las 10:30 renovar el carnet", "2027-03-03 10:30", "Renovar el carnet"),
 ]
 for frase, cuando, mensaje in CASOS:
     c, m, e = rec.interpretar(frase, acciones._normal(frase), AHORA)
@@ -175,6 +183,62 @@ ok("no descarga páginas de la red local", not busqueda._es_publica("http://192.
 ok("no acepta file:// ni otros esquemas", not busqueda._es_publica("file:///C:/Windows/win.ini"))
 msgs = busqueda.mensajes("x", [{"titulo": f"t{i}", "url": "https://a.com", "texto": "z" * 5000} for i in range(10)])
 ok("contexto acotado (~6.000 caracteres)", len(msgs[1]["content"]) < 7000, str(len(msgs[1]["content"])))
+ok("fecha que no existe: lo dice", rec.interpretar("Recuérdame el 31 de febrero algo",
+                                                   acciones._normal("Recuérdame el 31 de febrero algo"), AHORA)[2])
+
+# --- "¿Cuándo es…?" se busca en internet (noticias), salvo lo personal
+busqueda.ajustes.BUSQUEDA = {"activa": True}
+pedidas = []
+busqueda.buscar = lambda q, noticias=False, n=5: pedidas.append((q, noticias)) or [
+    {"titulo": "GTA 6 sale el 19 de noviembre", "url": "https://a.com", "fuente": "Medio", "texto": ""}]
+r = acciones.procesar("¿Cuándo sale GTA 6?", "pruebas", llm=lambda m: "Sale el 19 de noviembre.")
+ok("«cuándo sale…» busca noticias", pedidas and pedidas[-1] == ("gta 6 fecha", True) and "19 de noviembre" in (r or ""), r)
+ok("…y no ofrece recordatorio", r and "recuerde" not in r, r)
+pedidas.clear()
+ok("«cuándo es mi cita» no va a internet", acciones.procesar("¿Cuándo es mi cita con el dentista?", "pruebas") is None
+   and not pedidas)
+
+# --- Cine y series (TMDB simulado)
+import cine  # noqa: E402
+
+ok("sin clave de TMDB, «cuándo se estrena» busca en internet",
+   "19 de noviembre" in (acciones.procesar("¿Cuándo se estrena Avengers?", "pruebas", llm=lambda m: "19 de noviembre") or ""))
+cine.configurado = lambda: True
+hoy = datetime.now().date()
+en = lambda dias: (hoy + timedelta(days=dias)).isoformat()  # noqa: E731
+RESP = {
+    "/search/multi": {"results": [
+        {"media_type": "movie", "id": 1, "title": "Los Vengadores", "original_title": "The Avengers",
+         "release_date": "2012-04-25", "popularity": 90},
+        {"media_type": "movie", "id": 2, "title": "Vengadores: Doomsday", "original_title": "Avengers: Doomsday",
+         "release_date": en(20), "popularity": 50},
+        {"media_type": "person", "id": 9, "name": "Avengers fan"},
+        {"media_type": "tv", "id": 3, "name": "The Last of Us", "first_air_date": "2023-01-15", "popularity": 80}]},
+    "/movie/2/release_dates": {"results": [
+        {"iso_3166_1": "US", "release_dates": [{"type": 3, "release_date": en(18) + "T00:00:00.000Z"}]},
+        {"iso_3166_1": "CL", "release_dates": [{"type": 3, "release_date": en(17) + "T00:00:00.000Z"}]}]},
+    "/tv/3": {"name": "The Last of Us", "status": "Returning Series",
+              "next_episode_to_air": {"air_date": en(3), "season_number": 3, "episode_number": 2}},
+}
+cine._api = lambda ruta, **p: RESP.get(ruta, {"results": []})
+r = acciones.procesar("¿Cuándo se estrena Avengers?", "pruebas")
+ok("estreno: la próxima de las que coinciden, fecha de Chile", r and "Doomsday" in r and "en cines de Chile" in r
+   and cine.fecha_texto(hoy + timedelta(days=17)) in r and "TMDB" in r, r)
+ok("…y ofrece recordarlo", r and "¿Quiere que se lo recuerde ese día?" in r, r)
+r = acciones.procesar("sí", "pruebas")
+ok("«sí» crea el recordatorio del estreno", r and "Hecho" in r and any(x["mensaje"].startswith("Estreno: Vengadores")
+                                                                     for x in rec.proximos()), r)
+r = acciones.procesar("¿Cuándo sale el próximo capítulo de The Last of Us?", "pruebas")
+ok("serie: próximo capítulo con temporada y episodio", r and "temporada 3, episodio 2" in r
+   and cine.fecha_texto(hoy + timedelta(days=3)) in r, r)
+acciones.procesar("no", "pruebas")
+RESP["/tv/3"] = {"name": "The Last of Us", "status": "Ended", "next_episode_to_air": None,
+                 "last_episode_to_air": {"air_date": "2025-05-25"}}
+r = acciones.procesar("¿Cuándo sale el próximo capítulo de The Last of Us?", "pruebas")
+ok("serie terminada: lo dice, sin recordatorio", r and "ya terminó" in r and "recuerde" not in r, r)
+pedidas.clear()
+r = acciones.procesar("¿Cuándo sale GTA 6?", "pruebas", llm=lambda m: "19 de noviembre")
+ok("TMDB no la conoce (videojuego): busca en internet", pedidas and "19 de noviembre" in (r or ""), r)
 
 print(f"\n{'Todo bien' if not fallos else f'{fallos} fallos'}.")
 sys.exit(1 if fallos else 0)

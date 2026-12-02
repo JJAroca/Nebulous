@@ -49,6 +49,7 @@ Qué se hizo, en qué orden y **por qué**. Útil para personas y para herramien
 | 01-12 | La RAM del panel dice "RAM del PC" y cuánto gasta Nebulous | El 80 % de la captura era el PC entero (navegador, Claude, Spotify…); Nebulous usaba unos 2,3 GB |
 | 01-12 | **Recordatorios: más formas de pedirlos, campanilla y voz** | "Haz un recordatorio dentro de un minuto" no se reconocía: iba al modelo, que contestaba como si lo hubiera creado. Ahora se aceptan haz/pon/crea/programa + recordatorio/alarma y "dentro de"; si falta la hora, se pregunta. Al vencer suena una campanilla y luego "Señor, recordatorio: …", en el PC y en el panel |
 | 01-12 | **Fútbol: el próximo partido de verdad** | Con `limit=3`, football-data.org devuelve los ÚLTIMOS partidos de la temporada: en diciembre decía que el Barça jugaba en mayo. Ahora se piden todos y se ordenan por fecha; el partido en juego va primero. Los `SCHEDULED` (solo día, hora 00:00 UTC) se dan como "hora por confirmar" y sin ofrecer recordatorio. Probado: Barça–Atleti, mañana a las 17:30 de Chile |
+| 01-12 | **Eventos: cine y series (TMDB), "¿cuándo es…?" y fechas concretas** | Películas y series con TMDB (gratis para uso personal): fecha exacta de tu país y oferta de recordatorio. El resto de "¿cuándo es/sale…?" busca **noticias** recientes (la web general daba primero Wikipedia, sin la fecha) y no ofrece recordatorio: la web puede dar fechas viejas o de otro país. Los recordatorios entienden "el 18 de diciembre", "el 24/12" y "el día 15" |
 
 ## Pendiente
 

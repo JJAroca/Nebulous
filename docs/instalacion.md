@@ -72,6 +72,10 @@ Son unos 1,9 GB. Whisper pasa de 2,8 s a 0,6 s por frase. **Un `uv sync` en Open
   1. Regístrate en football-data.org; la clave llega por correo.
   2. Guárdala cifrada: `python puente\futbol.py configurar`.
   3. Prueba: `python puente\futbol.py barca`.
+- **Estrenos de cine y series** ([TMDB](https://www.themoviedb.org), gratis para uso personal citando la fuente):
+  1. Crea una cuenta en themoviedb.org y, en Ajustes → API, pide una clave de tipo **Developer** (uso personal).
+  2. Guárdala cifrada (no se muestra al escribirla): `python puente\cine.py configurar`. Vale la «API Key» o el «API Read Access Token».
+  3. Prueba: `python puente\cine.py avengers`. Las fechas son las de tu país (`[cine] pais = "CL"`, o la región de Windows).
 
 **Búsqueda en internet:** no hay que configurar nada. Es gratis y sin cuenta: `ddgs`, que ya viene con OpenJarvis, y de respaldo noticias RSS + Wikipedia. Opcional en `nebulous.toml`: `[busqueda] pais = "CL"` (noticias de tu país), `region = "es-es"` (ddgs) o `activa = false` ("busca…" abre el navegador).
 
