@@ -43,13 +43,25 @@ CASOS = [
     ("Recuérdame pasado mañana el cumpleaños de Juan", "2026-12-03 09:00", "Cumpleaños de Juan"),
     ("Recuérdame a las 7 y media despertar a Pedro", "2026-12-01 19:30", "Despertar a Pedro"),
     ("Recuérdame el lunes sacar la basura", "2026-12-07 09:00", "Sacar la basura"),
+    # Frases reales que antes iban al modelo (y este decia "hecho" sin crear nada)
+    ("Haz un recordatorio en 1 minuto de uso de recordatorio", "2026-12-01 13:51", "Uso de recordatorio"),
+    ("Haz una recordatorio dentro de un minuto", "2026-12-01 13:51", "Recordatorio"),
+    ("Ponme un recordatorio dentro de 10 minutos para sacar la ropa", "2026-12-01 14:00", "Sacar la ropa"),
+    ("Pon una alarma a las 7 de la mañana", "2026-12-02 07:00", "Alarma"),
+    ("Recordatorio en media hora llamar a Juan", "2026-12-01 14:20", "Llamar a Juan"),
+    ("No me dejes olvidar mañana a las 9 pagar la luz", "2026-12-02 09:00", "Pagar la luz"),
+    ("Recuérdame a las 9", "2026-12-01 21:00", "Recordatorio"),
 ]
 for frase, cuando, mensaje in CASOS:
     c, m, e = rec.interpretar(frase, acciones._normal(frase), AHORA)
     ok(f"fecha: {frase}", e is None and f"{c:%Y-%m-%d %H:%M}" == cuando and m == mensaje, e or f"{c:%Y-%m-%d %H:%M} | {m}")
-for frase in ("Recuérdame comprar leche", "Recuérdame a las 9"):
+for frase in ("Recuérdame comprar leche", "Crea un recordatorio para comprar leche", "Haz un recordatorio"):
     c, m, e = rec.interpretar(frase, acciones._normal(frase), AHORA)
-    ok(f"pregunta lo que falta: {frase}", c is None and bool(e), e)
+    ok(f"pregunta la hora: {frase}", c is None and bool(e), e)
+ok("frase al avisar", rec.frase_aviso("Sacar la pizza") == "Señor, recordatorio: Sacar la pizza."
+   and rec.frase_aviso("Alarma") == "Señor, es la hora de su alarma.")
+for frase in ("Pon música de Queen", "Avísale a mamá que llego tarde", "Qué recordatorios tengo"):
+    ok(f"no es crear recordatorio: {frase}", not rec.DISPARADOR.search(acciones._normal(frase)))
 
 # --- Recordatorios de punta a punta (por acciones.procesar)
 r = acciones.procesar("Nebulous, recuérdame en 2 horas estirar las piernas", "pruebas")

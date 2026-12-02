@@ -315,7 +315,7 @@
 <dialog id="dlg-aviso">
   <p class="hora" id="aviso-hora">Recordatorio</p>
   <h3 id="aviso-texto"></h3>
-  <div class="acciones"><button class="si" id="aviso-ok">Entendido</button></div>
+  <div class="acciones"><button class="no" id="aviso-oir">Escuchar</button><button class="si" id="aviso-ok">Entendido</button></div>
 </dialog>
 
 <dialog id="dlg-confirmar">
@@ -525,8 +525,14 @@
       $("aviso-texto").textContent = nuevo.mensaje;
       $("aviso-hora").textContent = `Recordatorio · ${new Date(nuevo.cuando).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })}`;
       $("dlg-aviso").showModal(); campana();
+      // En el propio PC ya lo dicen los altavoces; en la tablet o el movil, campanilla y luego la voz
+      if (!esLocal) setTimeout(() => decir(fraseAviso(nuevo.mensaje)), 1100);
     }
   }
+  // Igual que recordatorios.frase_aviso() en el PC
+  const fraseAviso = (m) => ["Recordatorio", "Alarma"].includes(m) ? `Señor, es la hora de su ${m.toLowerCase()}.` : `Señor, recordatorio: ${m}.`;
+  // Si el navegador bloqueó el audio (p. ej. al abrir el panel desde la notificación), se puede repetir a mano
+  $("aviso-oir").addEventListener("click", () => decir(fraseAviso($("aviso-texto").textContent)));
   $("aviso-ok").addEventListener("click", () => $("dlg-aviso").close());
 
   // ---------- Estado ----------
@@ -685,9 +691,11 @@
       const audio = new Audio(URL.createObjectURL(blob)); let parar = () => {};
       estadoDial("hablando", "__NOMBRE__", "hablando");
       try { audioCtx = audioCtx || new AudioContext(); const f = audioCtx.createMediaElementSource(audio); f.connect(audioCtx.destination); parar = seguirNivel(f); } catch (e) {}
-      await audio.play().catch(() => {});
-      await new Promise((res) => { audio.onended = res; audio.onerror = res; });
+      // Si el navegador no deja reproducir (sin un toque previo), no esperar un "ended" que nunca llega
+      const suena = await audio.play().then(() => true).catch(() => false);
+      if (suena) await new Promise((res) => { audio.onended = res; audio.onerror = res; });
       parar();
+      if (!suena) break;
     }
     estadoDial("listo", "Hablar", "mantén pulsado");
   }

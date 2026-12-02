@@ -47,6 +47,7 @@ Qué se hizo, en qué orden y **por qué**. Útil para personas y para herramien
 | 01-12 | **Modelo local: `gemma3:4b`** en vez de `qwen2.5:3b` | Con 10 preguntas en español y la personalidad de Nebulous, en una RTX 3050 de 6 GB: gemma3:4b acertó 9 de 10 (~1-2 s y 2,9 GB de VRAM); qwen2.5:3b, 7 de 10 (0,8 s); qwen3.5:4b, 7 de 10 (2,5 s); qwen3:8b, 7 de 10, y no cabía entero en la GPU. Ninguno sabe lo reciente: eso es tarea del buscador |
 | 01-12 | **Avisos al móvil con Web Push** | Los recordatorios solo llegaban al teléfono con el panel abierto. Web Push es el estándar de los navegadores: gratis, sin cuenta ni app nueva, y el contenido va cifrado de extremo a extremo. Descartados: ntfy.sh (el texto pasaría por un servidor ajeno; autoalojarlo exige Docker o WSL) y Termux (debe estar siempre abierto) |
 | 01-12 | La RAM del panel dice "RAM del PC" y cuánto gasta Nebulous | El 80 % de la captura era el PC entero (navegador, Claude, Spotify…); Nebulous usaba unos 2,3 GB |
+| 01-12 | **Recordatorios: más formas de pedirlos, campanilla y voz** | "Haz un recordatorio dentro de un minuto" no se reconocía: iba al modelo, que contestaba como si lo hubiera creado. Ahora se aceptan haz/pon/crea/programa + recordatorio/alarma y "dentro de"; si falta la hora, se pregunta. Al vencer suena una campanilla y luego "Señor, recordatorio: …", en el PC y en el panel |
 
 ## Pendiente
 

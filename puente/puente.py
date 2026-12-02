@@ -1019,27 +1019,64 @@ def _notificar_windows(titulo: str, texto: str) -> None:
                    creationflags=subprocess.CREATE_NO_WINDOW)
 
 
+_CAMPANA: bytes | None = None
+
+
+def _campana_wav() -> bytes:
+    """Campanilla de tres notas (la misma que el panel), generada en memoria: sin archivos de audio."""
+    global _CAMPANA
+    if _CAMPANA is None:
+        import io
+        import math
+        import struct
+        import wave
+
+        tasa, muestras = 22050, [0.0] * int(22050 * 1.05)
+        for i, f in enumerate((880, 1175, 1568)):
+            ini = int(i * 0.18 * tasa)
+            for k in range(int(0.6 * tasa)):
+                t = k / tasa
+                env = min(1.0, t / 0.02) * math.exp(-t * 7)   # ataque corto y caida suave
+                muestras[ini + k] += 0.3 * env * math.sin(2 * math.pi * f * t)
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(tasa)
+            w.writeframes(b"".join(struct.pack("<h", int(max(-1, min(1, s)) * 32767)) for s in muestras))
+        _CAMPANA = buf.getvalue()
+    return _CAMPANA
+
+
 def _avisar(r: dict) -> None:
-    """Un recordatorio vencido: registro, notificacion de Windows y voz en los altavoces del PC."""
+    """Un recordatorio vencido: notificacion de Windows y del movil (en paralelo) y, en los altavoces del PC,
+    campanilla + "Señor, recordatorio: ..."."""
     import winsound
 
-    _log(f"RECORDATORIO: {r['mensaje']}")
-    try:
-        _notificar_windows(f"{NOMBRE} · Recordatorio", r["mensaje"])
-    except Exception as exc:  # noqa: BLE001
-        _log(f"Aviso: notificacion de Windows fallida: {exc}")
-    try:
-        import avisos_movil
+    import recordatorios
 
-        n = avisos_movil.enviar(f"{NOMBRE} · Recordatorio", r["mensaje"], vigentes=set(dispositivos._leer()))
-        if n:
-            _log(f"Recordatorio enviado a {n} dispositivo(s).")
-    except Exception as exc:  # noqa: BLE001
-        _log(f"Aviso: no pude avisar al movil: {exc}")
+    _log(f"RECORDATORIO: {r['mensaje']}")
+
+    def notificar() -> None:
+        try:
+            import avisos_movil
+
+            n = avisos_movil.enviar(f"{NOMBRE} · Recordatorio", r["mensaje"], vigentes=set(dispositivos._leer()))
+            if n:
+                _log(f"Recordatorio enviado a {n} dispositivo(s).")
+        except Exception as exc:  # noqa: BLE001
+            _log(f"Aviso: no pude avisar al movil: {exc}")
+        try:
+            _notificar_windows(f"{NOMBRE} · Recordatorio", r["mensaje"])
+        except Exception as exc:  # noqa: BLE001
+            _log(f"Aviso: notificacion de Windows fallida: {exc}")
+
+    threading.Thread(target=notificar, name="aviso-notif", daemon=True).start()
     try:
-        wav = _hablar(f"Señor, le recuerdo: {r['mensaje']}.")
-        if wav:
-            winsound.PlaySound(wav, winsound.SND_MEMORY)
+        voz = _hablar(recordatorios.frase_aviso(r["mensaje"]))   # se genera antes: la voz sigue a la campanilla
+        winsound.PlaySound(_campana_wav(), winsound.SND_MEMORY)
+        if voz:
+            winsound.PlaySound(voz, winsound.SND_MEMORY)
     except Exception as exc:  # noqa: BLE001
         _log(f"Aviso: no pude decir el recordatorio en voz alta: {exc}")
 

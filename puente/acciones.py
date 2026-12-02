@@ -593,6 +593,8 @@ def _info(texto: str, n: str, c: str, origen: str) -> str | None:
             return error
         rec.agregar(cuando, mensaje, origen)
         _auditar(origen, "recordatorio", "verde", "creado", {"para": cuando.isoformat(timespec="minutes")})
+        if mensaje in rec.SIN_TEXTO:
+            return f"Hecho, señor. {mensaje} para {rec.cuando_texto(cuando)}."
         return f"Hecho, señor. Le recordaré «{mensaje}» {rec.cuando_texto(cuando)}."
 
     # --- El tiempo

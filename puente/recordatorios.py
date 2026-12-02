@@ -4,8 +4,8 @@
   "avísame mañana a las 9 que tengo dentista"     "recuérdame el viernes a las 18:30 comprar pan"
   "¿qué recordatorios tengo?"                     "borra el recordatorio de la pizza" / "borra todos los recordatorios"
 
-El puente comprueba cada 15 s los que vencen y avisa con la voz del PC, una notificacion de Windows y en el
-panel. Las frases llegan normalizadas por acciones._normal (misma longitud que el original), asi el texto
+El puente comprueba cada 15 s los que vencen y avisa con una campanilla y la voz del PC ("Señor, recordatorio:
+..."), una notificacion de Windows, en el panel (campanilla + voz) y en el movil (Web Push). Las frases llegan normalizadas por acciones._normal (misma longitud que el original), asi el texto
 del recordatorio se recorta del ORIGINAL y conserva tildes y mayusculas.
 """
 from __future__ import annotations
@@ -21,13 +21,20 @@ from pathlib import Path
 ARCHIVO = Path(os.environ.get("OJ_RECORDATORIOS") or Path(os.environ["USERPROFILE"]) / ".openjarvis" / "recordatorios.json")
 _lock = threading.Lock()
 
-DISPARADOR = re.compile(r"\b(recuerdame|recuerdeme|recordarme|recordame|avisame|aviseme|pon(me)? un recordatorio|"
-                        r"crea(me)? un recordatorio|anota un recordatorio)\b")
+# Formas de pedirlo. Whisper escribe lo que oye ("haz una recordatorio"), asi que se aceptan variantes amplias:
+# si aparece la orden pero falta la hora, se PREGUNTA (antes iba al modelo, que decia "hecho" sin crearlo).
+_VERBO = (r"(?:pon|ponme|ponga|haz|hazme|haga|crea|creame|cree|programa|programame|anota|anotame|agenda|agendame|"
+          r"configura|configurame|establece|guarda|guardame)")
+DISPARADOR = re.compile(r"\b(?:recuerdame|recuerdeme|recordarme|recordame|avisame|aviseme|no me dejes olvidar|"
+                        rf"{_VERBO}\s+(?:(?:un|una|el|la|otro|otra)\s+)?(?:nuevo\s+|nueva\s+)?(?:recordatorio|alarma|aviso))\b"
+                        r"|^\s*(?:un\s+|una\s+)?(?:recordatorio|alarma)\b")
+# "dentro de", "de aqui a", "en": "en 5 minutos", "dentro de un minuto", "en media hora"
+_ANTES = r"(?:en|dentro\s+de|de\s+aqui\s+a)"
 NUMEROS = {"un": 1, "una": 1, "uno": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8,
            "nueve": 9, "diez": 10, "once": 11, "doce": 12, "quince": 15, "veinte": 20, "treinta": 30, "cuarenta": 40,
            "cuarenta y cinco": 45, "media": 0.5}
 _NUM = r"\d{1,3}|" + "|".join(sorted(NUMEROS, key=len, reverse=True))
-RELATIVO = re.compile(rf"\ben\s+(?P<num>{_NUM})\s+(?P<uni>minutos?|mins?|horas?|segundos?)(?P<ymedia>\s+y\s+media)?\b")
+RELATIVO = re.compile(rf"\b{_ANTES}\s+(?P<num>{_NUM})\s+(?P<uni>minutos?|mins?|horas?|segundos?)(?P<ymedia>\s+y\s+media)?\b")
 HORA = re.compile(r"\ba\s+las?\s+(?P<h>\d{1,2}|una)(?:(?:\s+|:)(?P<m>\d{2})|\s+y\s+(?P<mm>\d{1,2}))?"
                   r"(?P<frac>\s+y\s+media|\s+y\s+cuarto|\s+menos\s+cuarto)?"
                   r"(?P<per>\s+de\s+la\s+(?:manana|tarde|noche|madrugada)|\s*(?:am|pm)\b|\s+(?:horas|hrs?)\b)?"
@@ -189,8 +196,19 @@ def interpretar(original: str, n: str, ahora: datetime | None = None) -> tuple[d
     mensaje = re.sub(r"^[\s,.:;¡!¿?-]*((que|de|del|para|a|el)\s+)*", "", mensaje, flags=re.I)
     mensaje = re.sub(r"[\s,;:.¡!¿?-]+$", "", re.sub(r"\s+", " ", mensaje)).strip()
     if not mensaje:
-        return None, "", "¿Qué quiere que le recuerde, señor?"
+        # "pon una alarma a las 7", "haz un recordatorio dentro de un minuto": se crea igual, sin texto propio
+        mensaje = "Alarma" if d and "alarma" in d.group(0) else "Recordatorio"
     return cuando, mensaje[0].upper() + mensaje[1:], None
+
+
+SIN_TEXTO = ("Recordatorio", "Alarma")
+
+
+def frase_aviso(mensaje: str) -> str:
+    """Lo que se dice en voz alta cuando vence."""
+    if mensaje in SIN_TEXTO:
+        return f"Señor, es la hora de su {mensaje.lower()}."
+    return f"Señor, recordatorio: {mensaje}."
 
 
 # ---------------------------------------------------------------- texto para el usuario
