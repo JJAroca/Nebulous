@@ -72,7 +72,7 @@ CENTRO_HTML = Path(__file__).resolve().parent / "centro" / "index.html"
 HTTPS_DIR = Path(os.environ.get("OJ_HTTPS_DIR") or HOME / "https")
 PUERTO_HTTPS = ajustes.PUERTO_HTTPS
 PUBLICAS = ("/salud", "/", "/centro", "/panel", "/nebulosa.js", "/icono.png", "/icono-512.png",
-            "/manifest.webmanifest", "/manifest-panel.webmanifest", "/ca.crt")
+            "/manifest.webmanifest", "/manifest-panel.webmanifest", "/ca.crt", "/sw-panel.js")
 PANEL_HTML = CENTRO_HTML.with_name("panel.html")
 NEBULOSA_JS = CENTRO_HTML.with_name("nebulosa.js")
 _ICONOS = [{"src": "/icono.png", "sizes": "256x256", "type": "image/png"},
@@ -273,6 +273,12 @@ def _estado_sistema() -> dict:
         cpu = _cpu["uso"]
         vm = psutil.virtual_memory()
         ram = {"uso": round(vm.percent), "usada_gb": round(vm.used / 2**30, 1), "total_gb": round(vm.total / 2**30, 1)}
+        # Lo que gasta Nebulous: este puente (Whisper, voz) + Ollama (el modelo va casi todo en la GPU)
+        propio = psutil.Process().memory_info().rss
+        for p in psutil.process_iter(["name", "memory_info"]):
+            if (p.info["name"] or "").lower().startswith("ollama") and p.info["memory_info"]:
+                propio += p.info["memory_info"].rss
+        ram["nebulous_gb"] = round(propio / 2**30, 1)
     except Exception:
         pass
     consola = False
@@ -746,6 +752,13 @@ class Handler(BaseHTTPRequestHandler):
                 self._responder(404, {"error": f"falta {html}"})
         elif ruta == "/nebulosa.js":
             self._enviar(200, NEBULOSA_JS.read_bytes(), "text/javascript; charset=utf-8")
+        elif ruta == "/sw-panel.js":  # service worker: muestra los avisos (Web Push) con el panel cerrado
+            self._enviar(200, CENTRO_HTML.with_name("sw-panel.js").read_bytes(), "text/javascript; charset=utf-8")
+        elif ruta == "/api/push/clave":
+            import avisos_movil
+
+            ok = avisos_movil.disponible()
+            self._responder(200, {"disponible": ok, "clave": avisos_movil.clave_publica() if ok else ""})
         elif ruta == "/manifest-panel.webmanifest":
             self._enviar(200, json.dumps(MANIFIESTO_PANEL, ensure_ascii=False).encode("utf-8"),
                          "application/manifest+json")
@@ -887,6 +900,9 @@ class Handler(BaseHTTPRequestHandler):
                 _log(f"ERROR al transcribir: {exc}")
                 self._responder(200, {"ok": False, "texto": "", "error": str(exc)[:300]})
             return
+        if ruta in ("/api/push/suscribir", "/api/push/quitar", "/api/push/probar"):
+            self._push(ruta)
+            return
         if self.path in ("/tarea", "/consulta"):
             try:
                 data = self._leer_json()
@@ -906,6 +922,30 @@ class Handler(BaseHTTPRequestHandler):
                 self._responder(200, _consulta(texto, source, nube, self.dispositivo))
             return
         self._responder(404, {"error": "no existe"})
+
+    def _push(self, ruta: str) -> None:
+        """Avisos al movil: suscribir/quitar este navegador, o mandarle un aviso de prueba."""
+        import avisos_movil
+
+        if not avisos_movil.disponible():
+            self._responder(503, {"error": "falta pywebpush en el PC: avisos al movil desactivados"})
+            return
+        try:
+            datos = self._leer_json()
+            endpoint = str((datos.get("sub") or {}).get("endpoint") or datos.get("endpoint") or "")
+            if ruta == "/api/push/suscribir":
+                avisos_movil.suscribir(self.dispositivo, datos.get("sub") or {})
+                _log(f"Avisos al movil activados en «{self.dispositivo}».")
+                self._responder(200, {"ok": True})
+            elif ruta == "/api/push/quitar":
+                avisos_movil.quitar(endpoint)
+                _log(f"Avisos al movil desactivados en «{self.dispositivo}».")
+                self._responder(200, {"ok": True})
+            else:
+                n = avisos_movil.enviar(f"{NOMBRE} · Prueba", "Así le llegarán los recordatorios, señor.", solo=endpoint)
+                self._responder(200 if n else 502, {"ok": bool(n)})
+        except (ValueError, json.JSONDecodeError) as exc:
+            self._responder(400, {"error": str(exc)})
 
     def log_message(self, fmt: str, *args) -> None:  # registro breve, sin cuerpos
         ruta = self.path.partition("?")[0]
@@ -988,6 +1028,14 @@ def _avisar(r: dict) -> None:
         _notificar_windows(f"{NOMBRE} · Recordatorio", r["mensaje"])
     except Exception as exc:  # noqa: BLE001
         _log(f"Aviso: notificacion de Windows fallida: {exc}")
+    try:
+        import avisos_movil
+
+        n = avisos_movil.enviar(f"{NOMBRE} · Recordatorio", r["mensaje"], vigentes=set(dispositivos._leer()))
+        if n:
+            _log(f"Recordatorio enviado a {n} dispositivo(s).")
+    except Exception as exc:  # noqa: BLE001
+        _log(f"Aviso: no pude avisar al movil: {exc}")
     try:
         wav = _hablar(f"Señor, le recuerdo: {r['mensaje']}.")
         if wav:

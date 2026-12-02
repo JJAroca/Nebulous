@@ -33,7 +33,7 @@ Nebulous es una capa propia construida sobre [OpenJarvis](https://github.com/ope
 | **Web** | "Busca recetas de pizza", "pon lofi en YouTube" |
 | **Ventanas** | "Minimiza todo", "restaura las ventanas", "haz una captura" |
 | **Código** | `pc/nebulous-code.ps1`: asistente de programación local (RAG sobre tus proyectos) |
-| **Recordatorios** | "Recuérdame en 30 minutos sacar la pizza", "avísame mañana a las 9 que tengo dentista", "¿qué recordatorios tengo?". Avisa con voz, notificación de Windows y en el panel. 100 % local |
+| **Recordatorios** | "Recuérdame en 30 minutos sacar la pizza", "avísame mañana a las 9 que tengo dentista", "¿qué recordatorios tengo?". Avisa con voz, notificación de Windows y en el panel, y **en el móvil o la tablet aunque el panel esté cerrado** (Web Push cifrado de extremo a extremo, gratis y sin cuenta). Los recordatorios se guardan solo en tu PC |
 | **El tiempo** | "¿Qué tiempo hace?", "¿va a llover mañana?", "el tiempo en Valparaíso" (Open-Meteo, gratis y sin clave) |
 | **Fútbol** | "¿Cuándo juega el Barça?": fecha, hora y rival, y se ofrece a recordártelo media hora antes (football-data.org, clave gratuita) |
 | **Búsqueda en internet** | "Busca en internet quién ganó el último Gran Premio", "últimas noticias del Barça", "averigua quién es…". Gratis y sin cuenta: metabuscador libre `ddgs` y, de respaldo, noticias RSS en español + Wikipedia. **Tu modelo local** redacta la respuesta y cita las fuentes |

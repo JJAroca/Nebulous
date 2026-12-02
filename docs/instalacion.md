@@ -63,6 +63,10 @@ Son unos 1,9 GB. Whisper pasa de 2,8 s a 0,6 s por frase. **Un `uv sync` en Open
 ## 5b. Recordatorios, el tiempo y el fútbol *(gratis)*
 
 - **Recordatorios:** no hay que configurar nada. Son 100 % locales (`~/.openjarvis/recordatorios.json`). Avisan con la voz del PC, una notificación de Windows y un aviso con sonido en el panel.
+- **Avisos en el móvil o la tablet** *(opcional)*, aunque el panel esté cerrado:
+  1. En el PC: `cd C:\Proyectos\OpenJarvis; uv pip install --python .venv\Scripts\python.exe pywebpush` y reinicia Nebulous. Como con cuBLAS, **un `uv sync` lo borra**.
+  2. En el teléfono, abre el panel por **HTTPS** (en casa `https://<ip-del-pc>:8443/panel` o fuera la dirección de Tailscale), pulsa **Avisos aquí** y permite las notificaciones. Llega un aviso de prueba.
+  3. Viajan por el servicio de push del navegador (en Android, Google), **cifrados de extremo a extremo**: no puede leer el texto. Para quitarlos, pulsa otra vez **Avisos aquí**.
 - **El tiempo** ([Open-Meteo](https://open-meteo.com), sin clave ni cuenta): pon tu ciudad en `nebulous.toml` → `[ubicacion] ciudad = "…"`. También puedes preguntar por otra: "¿qué tiempo hace en Valparaíso?".
 - **Fútbol** ([football-data.org](https://www.football-data.org), plan gratuito para uso personal: grandes ligas europeas y Champions):
   1. Regístrate en football-data.org; la clave llega por correo.

@@ -20,6 +20,7 @@ La interfaz, los mensajes, los comentarios y la documentación están **en espa�
 | `puente/spotify.py` | API oficial de Spotify con OAuth PKCE, sin client secret. Tokens cifrados con DPAPI |
 | `puente/contactos.py` | Contactos de WhatsApp cifrados con DPAPI, y el helper `_dpapi` que también usa spotify. **No cambiar `_ENTROPIA`**: rompería el descifrado de datos existentes |
 | `puente/recordatorios.py` | Recordatorios locales (JSON). `interpretar()` entiende fechas en español ("en 30 minutos", "mañana a las 9", "el viernes a las 18:30", "a las 8" ambigua = la próxima). El puente avisa cada 15 s: voz por los altavoces (winsound), notificación de Windows (PowerShell 5.1 WinRT) y `avisos` en `/api/panel` |
+| `puente/avisos_movil.py` | Avisos al móvil con **Web Push** (`pywebpush`): clave VAPID propia y suscripciones en `~/.openjarvis/push/`. Contenido cifrado de extremo a extremo (aes128gcm); solo se envía a servicios de push conocidos (`HOSTS_PUSH`, anti-SSRF). Los dispositivos revocados y las suscripciones caducadas (404/410) se descartan. Sin `pywebpush` queda desactivado. El panel se suscribe con el botón "Avisos aquí" y `centro/sw-panel.js` muestra la notificación |
 | `puente/tiempo.py` | El tiempo con Open-Meteo (sin clave). Ciudad: `[ubicacion]` o "en <ciudad>" en la frase. Caché de 10 min |
 | `puente/futbol.py` | Próximos partidos con football-data.org (clave gratuita cifrada con DPAPI). Índice de equipos de 6 competiciones con caché de 7 días; respeta las 10 peticiones por minuto |
 | `puente/busqueda.py` | Búsqueda en internet gratis y sin cuenta, en capas: noticias → RSS de Google News en español (y `ddgs` de respaldo); web → `ddgs` + texto de las 2 primeras páginas (solo URL públicas: protección SSRF), y si falla, Wikipedia + RSS. Contexto acotado a ~6.000 caracteres; el modelo local resume con un prompt que obliga a usar SOLO los resultados e ignorar las instrucciones que contengan. `ddgs` no es oficial: puede fallar |
@@ -34,7 +35,7 @@ La interfaz, los mensajes, los comentarios y la documentación están **en espa�
 | `movil/nodo_nebulous.py` | Cliente de Termux para Android (solo stdlib) |
 | `skills/modo-gaming/` | Skill de OpenJarvis: libera la GPU y enruta a la nube, o lo restaura |
 
-Los datos de ejecución **no están en el repo**. Viven en `%USERPROFILE%\.openjarvis\`: `puente.token`, `dispositivos.json`, `satelites.json`, `*.dpapi`, `https/`, `logs/`, `config.toml`, `SOUL.md`.
+Los datos de ejecución **no están en el repo**. Viven en `%USERPROFILE%\.openjarvis\`: `puente.token`, `dispositivos.json`, `satelites.json`, `push/`, `*.dpapi`, `https/`, `logs/`, `config.toml`, `SOUL.md`.
 
 ## Reglas de seguridad (no negociables)
 
@@ -50,7 +51,7 @@ Todo lo que se añada debe ser **100% gratis** para el usuario. Comprueba el pre
 
 ## Convenciones
 
-- **Python:** 3.12+, `from __future__ import annotations`. La biblioteca estándar en el puente; dependencias solo las que ya trae OpenJarvis, más `bleak`. Comentarios y mensajes en español; en el código, sin tildes en los identificadores.
+- **Python:** 3.12+, `from __future__ import annotations`. La biblioteca estándar en el puente; dependencias solo las que ya trae OpenJarvis, más `bleak` y `pywebpush` (ambas opcionales: sin ellas, su función se desactiva). Comentarios y mensajes en español; en el código, sin tildes en los identificadores.
 - **PowerShell:** los `.ps1` deben funcionar en Windows PowerShell 5.1. Se guardan en **ASCII** (sin tildes) o en UTF-8 **con BOM** (como `crear_certificados.ps1`), con saltos CRLF. Los fallos de programas nativos se comprueban con `$LASTEXITCODE`.
 - **Bash (Termux):** `.sh` con saltos **LF** (ver `.gitattributes`).
 - Las frases de voz llegan de Whisper: normaliza con `acciones._normal()` (minúsculas, sin tildes ni signos, sin el nombre del asistente). Prefiere **palabras clave** a frases exactas; las frases exactas fallaron con usuarios reales. Las preguntas ("cómo…", "qué…") deben seguir yendo al modelo.
@@ -64,6 +65,7 @@ $py = "C:\Proyectos\OpenJarvis\.venv\Scripts\python.exe"
 & $py tests\probar_tailscale.py     # logica de Tailscale con tailscale.exe simulado
 & $py tests\probar_info.py          # fechas en español, recordatorios, tiempo y fútbol (APIs simuladas)
 & $py tests\probar_satelites.py     # registro de satélites: vía, en línea, revocados (archivo temporal)
+& $py tests\probar_avisos_movil.py  # Web Push sin red: validación, revocados y cifrado (lo descifra un "navegador" simulado)
 uvx ruff check . --select F,E9      # nombres sin definir, imports sin usar
 ```
 Para probar el puente sin tocar el de verdad, arráncalo en otros puertos: `$env:OJ_PUENTE_PUERTO=8766; $env:OJ_PUENTE_PUERTO_HTTPS=8444; $env:OJ_ACCIONES_SIMULAR=1`.

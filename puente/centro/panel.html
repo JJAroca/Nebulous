@@ -225,6 +225,7 @@
   <span class="estado"><span class="piloto" id="piloto-modelo"></span><span id="texto-modelo">Conectando…</span></span>
   <div class="barra">
     <button class="interruptor" id="gaming" role="switch" aria-checked="false"><span class="carril"></span>Modo gaming</button>
+    <button class="discreto" id="avisos" aria-pressed="false" hidden title="Recordatorios en este dispositivo aunque el panel esté cerrado">Avisos aquí</button>
     <button class="discreto" id="vigilia" aria-pressed="false" title="Evita que la pantalla se apague">Pantalla encendida</button>
     <button class="discreto" id="completa">Pantalla completa</button>
     <a class="discreto" href="/">Conversación</a>
@@ -276,7 +277,7 @@
       <div class="instrumento" id="ins-gpu"><b>–<small>%</small></b><span>Gráfica</span><i></i></div>
       <div class="instrumento" id="ins-temp"><b>–<small>°C</small></b><span>Temp. gráfica</span><i></i></div>
       <div class="instrumento" id="ins-vram"><b>–<small>GB</small></b><span>Memoria gráfica</span><i></i></div>
-      <div class="instrumento" id="ins-ram"><b>–<small>%</small></b><span>Memoria RAM</span><i></i></div>
+      <div class="instrumento" id="ins-ram"><b>–<small>%</small></b><span id="ins-ram-txt">RAM del PC</span><i></i></div>
     </div>
     <h2 id="t-satelites">Satélites</h2>
     <div class="satelites" id="satelites"><span class="vacio">Ningún dispositivo ha hablado con el PC todavía.</span></div>
@@ -338,6 +339,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const esLocal = ["127.0.0.1", "localhost", "::1"].includes(location.hostname);
+  const NOMBRE_ASIS = "__NOMBRE__";
   let token = localStorage.getItem("nebulous_token") || localStorage.getItem("jarvis_token") || "";
   let ocupado = false;
   const neb = crearNebulosa($("nebulosa"));
@@ -547,6 +549,8 @@
     instrumento("ins-vram", vr == null ? null : vr.toFixed(1), e.vram ? (e.vram.usada_mb / e.vram.total_mb) * 100 : null,
                 e.vram && e.vram.usada_mb / e.vram.total_mb > 0.92);
     instrumento("ins-ram", e.ram?.uso, e.ram?.uso, e.ram?.uso >= 90);
+    $("ins-ram-txt").textContent = e.ram?.nebulous_gb != null
+      ? `RAM del PC · ${NOMBRE_ASIS} ${String(e.ram.nebulous_gb).replace(".", ",")} GB` : "RAM del PC";
   }
 
   // ---------- Satelites ----------
@@ -605,6 +609,44 @@
       $("piloto-modelo").className = "piloto alerta";
       $("texto-modelo").textContent = token || esLocal ? "Sin conexión con el PC" : "Sin vincular";
     }
+  }
+
+  // ---------- Avisos en este dispositivo (Web Push: llegan con el panel cerrado) ----------
+  const b64aBytes = (s) => Uint8Array.from(atob((s + "=".repeat((4 - s.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  let registroSW = null;
+  async function suscripcionActual() {
+    registroSW = registroSW || await navigator.serviceWorker.register("/sw-panel.js");
+    return registroSW.pushManager.getSubscription();
+  }
+  async function pintarAvisos() {
+    try { $("avisos").setAttribute("aria-pressed", String(!!(await suscripcionActual()) && Notification.permission === "granted")); }
+    catch (e) { $("avisos").hidden = true; }
+  }
+  async function alternarAvisos() {
+    const b = $("avisos"); b.disabled = true;
+    try {
+      const actual = await suscripcionActual();
+      if (actual) {
+        await api("/api/push/quitar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: actual.endpoint }) });
+        await actual.unsubscribe();
+        decirTexto("Avisos desactivados en este dispositivo.");
+      } else {
+        if (await Notification.requestPermission() !== "granted") { decirTexto("Sin permiso para notificaciones: actívalo en los ajustes del navegador."); return; }
+        const { disponible, clave } = await json("/api/push/clave");
+        if (!disponible) { decirTexto("Falta instalar los avisos en el PC."); return; }
+        const sub = await registroSW.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64aBytes(clave) });
+        const cuerpo = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sub: sub.toJSON() }) };
+        const r = await api("/api/push/suscribir", cuerpo);
+        if (!r.ok) { await sub.unsubscribe(); decirTexto("El PC no aceptó la suscripción."); return; }
+        await api("/api/push/probar", cuerpo);
+        decirTexto("Avisos activados. Le he enviado uno de prueba.");
+      }
+    } catch (e) { decirTexto("No pude cambiar los avisos en este dispositivo."); }
+    finally { b.disabled = false; pintarAvisos(); }
+  }
+  // Web Push exige HTTPS (o el propio PC) y un navegador compatible
+  if ("serviceWorker" in navigator && "PushManager" in window && "Notification" in window && isSecureContext) {
+    $("avisos").hidden = false; $("avisos").addEventListener("click", alternarAvisos); pintarAvisos();
   }
 
   // ---------- Pantalla siempre encendida y pantalla completa ----------

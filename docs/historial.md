@@ -45,6 +45,8 @@ Qué se hizo, en qué orden y **por qué**. Útil para personas y para herramien
 | 01-12 | **Buscador gratuito**: `ddgs` + noticias RSS en español + Wikipedia, resumido por el modelo local | Sin cuenta ni clave. Las noticias, primero por RSS (medios en español); la web, por `ddgs` con el texto de las 2 primeras páginas. Si `ddgs` (no oficial) falla, Wikipedia + RSS. SearXNG queda como opción si algún día hay Docker |
 | 01-12 | **Satélites y telemetría en el panel** | Ver de un vistazo cómo va el PC (CPU, gráfica, VRAM, RAM) y qué dispositivos están conectados, desde casa o por Tailscale. La consola del panel también manda texto por `/consulta`: no se añadió ningún endpoint de acciones |
 | 01-12 | **Modelo local: `gemma3:4b`** en vez de `qwen2.5:3b` | Con 10 preguntas en español y la personalidad de Nebulous, en una RTX 3050 de 6 GB: gemma3:4b acertó 9 de 10 (~1-2 s y 2,9 GB de VRAM); qwen2.5:3b, 7 de 10 (0,8 s); qwen3.5:4b, 7 de 10 (2,5 s); qwen3:8b, 7 de 10, y no cabía entero en la GPU. Ninguno sabe lo reciente: eso es tarea del buscador |
+| 01-12 | **Avisos al móvil con Web Push** | Los recordatorios solo llegaban al teléfono con el panel abierto. Web Push es el estándar de los navegadores: gratis, sin cuenta ni app nueva, y el contenido va cifrado de extremo a extremo. Descartados: ntfy.sh (el texto pasaría por un servidor ajeno; autoalojarlo exige Docker o WSL) y Termux (debe estar siempre abierto) |
+| 01-12 | La RAM del panel dice "RAM del PC" y cuánto gasta Nebulous | El 80 % de la captura era el PC entero (navegador, Claude, Spotify…); Nebulous usaba unos 2,3 GB |
 
 ## Pendiente
 
