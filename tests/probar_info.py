@@ -97,7 +97,7 @@ futbol.configurado = lambda: True
 futbol.equipos = lambda: {"barcelona": {"id": 81, "nombre": "Barça"}, "real madrid": {"id": 86, "nombre": "Real Madrid"}}
 inicio = (datetime.now() + timedelta(days=3)).replace(hour=17, minute=0, second=0, microsecond=0)
 utc = inicio.astimezone().astimezone(tz=None).astimezone(__import__("datetime").timezone.utc)
-futbol._api = lambda ruta: {"matches": [{"utcDate": utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+futbol._api = lambda ruta: {"matches": [{"utcDate": utc.strftime("%Y-%m-%dT%H:%M:%SZ"), "status": "TIMED",
                                          "homeTeam": {"id": 81, "shortName": "Barça"},
                                          "awayTeam": {"id": 86, "shortName": "Real Madrid"},
                                          "competition": {"name": "Primera Division"}}]}
@@ -107,6 +107,22 @@ r = acciones.procesar("sí", "pruebas")
 ok("«sí» crea el recordatorio 30 min antes", r and "16:30" in r and rec.proximos()[0]["mensaje"].startswith("Partido"), r)
 ok("«próximo partido del Madrid»", "Real Madrid" in (acciones.procesar("próximo partido del Madrid", "pruebas") or ""))
 acciones.procesar("no", "pruebas")
+
+# Eleccion del partido: la API no los da ordenados (con `limit` devolvia los ULTIMOS: salio uno de mayo en diciembre)
+UTC = __import__("datetime").timezone.utc
+AHORA_UTC = datetime(2026, 12, 1, 22, 0, tzinfo=UTC)
+P = lambda fecha, estado, rival="X": {"utcDate": fecha, "status": estado, "rival": rival}  # noqa: E731
+lista = [P("2027-05-16T00:00:00Z", "SCHEDULED", "mayo"), P("2026-12-05T20:00:00Z", "TIMED", "celta"),
+         P("2026-12-02T20:30:00Z", "TIMED", "atleti"), P("2026-11-29T20:00:00Z", "TIMED", "pasado")]
+ok("elige el más cercano, no el primero de la lista", futbol.elegir(lista, AHORA_UTC)["rival"] == "atleti")
+ok("en juego tiene prioridad", futbol.elegir(lista + [P("2026-12-01T21:00:00Z", "IN_PLAY", "ahora")], AHORA_UTC)["rival"] == "ahora")
+ok("sin futuros: ninguno", futbol.elegir([P("2026-11-29T20:00:00Z", "TIMED")], AHORA_UTC) is None)
+partido = {"utcDate": "2027-01-03T00:00:00Z", "status": "SCHEDULED", "homeTeam": {"id": 81, "shortName": "Barça"},
+           "awayTeam": {"id": 80, "shortName": "Espanyol"}, "competition": {"name": "Primera Division"}}
+futbol._api = lambda ruta: {"matches": [partido]}
+r = acciones.procesar("¿Cuándo juega el Barça?", "pruebas")
+ok("hora sin confirmar: lo dice y no ofrece recordatorio", r and "no está confirmada" in r and "3 de enero" in r
+   and "recuerde" not in r, r)
 
 # --- Busqueda en internet (buscadores simulados + "modelo local" simulado; sin red)
 import busqueda  # noqa: E402

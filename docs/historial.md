@@ -48,6 +48,7 @@ Qué se hizo, en qué orden y **por qué**. Útil para personas y para herramien
 | 01-12 | **Avisos al móvil con Web Push** | Los recordatorios solo llegaban al teléfono con el panel abierto. Web Push es el estándar de los navegadores: gratis, sin cuenta ni app nueva, y el contenido va cifrado de extremo a extremo. Descartados: ntfy.sh (el texto pasaría por un servidor ajeno; autoalojarlo exige Docker o WSL) y Termux (debe estar siempre abierto) |
 | 01-12 | La RAM del panel dice "RAM del PC" y cuánto gasta Nebulous | El 80 % de la captura era el PC entero (navegador, Claude, Spotify…); Nebulous usaba unos 2,3 GB |
 | 01-12 | **Recordatorios: más formas de pedirlos, campanilla y voz** | "Haz un recordatorio dentro de un minuto" no se reconocía: iba al modelo, que contestaba como si lo hubiera creado. Ahora se aceptan haz/pon/crea/programa + recordatorio/alarma y "dentro de"; si falta la hora, se pregunta. Al vencer suena una campanilla y luego "Señor, recordatorio: …", en el PC y en el panel |
+| 01-12 | **Fútbol: el próximo partido de verdad** | Con `limit=3`, football-data.org devuelve los ÚLTIMOS partidos de la temporada: en diciembre decía que el Barça jugaba en mayo. Ahora se piden todos y se ordenan por fecha; el partido en juego va primero. Los `SCHEDULED` (solo día, hora 00:00 UTC) se dan como "hora por confirmar" y sin ofrecer recordatorio. Probado: Barça–Atleti, mañana a las 17:30 de Chile |
 
 ## Pendiente
 

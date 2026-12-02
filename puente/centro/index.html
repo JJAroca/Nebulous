@@ -424,7 +424,9 @@
                                           body: JSON.stringify({ texto, source: "pc", nube }) });
       if (!r.ok) { turno("error", r.voz || r.error || "__NOMBRE__ no pudo responder."); return; }
       const seg = ((performance.now() - t0) / 1000).toFixed(0);
-      turno("asistente", r.respuesta, `${nube || estado.gaming ? "Respondió la nube" : "Respondió el modelo local"} en ${seg} s`);
+      // accion: la respondieron las reglas (luces, recordatorios, fútbol...), sin pasar por ningún modelo
+      const quien = r.accion ? "Resuelto por las reglas" : nube || estado.gaming ? "Respondió la nube" : "Respondió el modelo local";
+      turno("asistente", r.respuesta, `${quien} en ${seg} s`);
       if ($("opt-voz").checked) await decir(r.respuesta);
     } catch (e) {
       turno("error", "No hay conexión con el puente. Comprueba que la ventana de __NOMBRE__ está abierta.");

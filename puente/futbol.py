@@ -15,7 +15,7 @@ import time
 import unicodedata
 import urllib.error
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -106,29 +106,49 @@ def buscar(pedido: str) -> dict | None:
     return next(iter(unicos.values())) if len(unicos) == 1 else (candidatos[0] if candidatos else None)
 
 
+def _fecha(m: dict) -> datetime:
+    return datetime.fromisoformat(m["utcDate"].replace("Z", "+00:00"))
+
+
+def elegir(partidos: list[dict], ahora: datetime | None = None) -> dict | None:
+    """El partido en juego, o si no el proximo. La API NO garantiza el orden (y con `limit` devuelve los
+    ULTIMOS de la temporada: asi salio un partido de mayo en diciembre), por eso se ordena aqui por fecha."""
+    ahora = ahora or datetime.now(timezone.utc)
+    partidos = sorted(partidos, key=_fecha)
+    en_juego = [m for m in partidos if m.get("status") in ("IN_PLAY", "PAUSED")]
+    futuros = [m for m in partidos if m.get("status") in ("SCHEDULED", "TIMED") and _fecha(m) > ahora]
+    return (en_juego or futuros or [None])[0]
+
+
 def proximo(pedido: str) -> dict:
-    """{"equipo", "rival", "local", "cuando" (datetime local), "competicion"} del proximo partido."""
+    """{"equipo", "rival", "local", "cuando" (datetime local), "hora_fija", "en_juego", "competicion"}."""
     eq = buscar(pedido)
     if not eq:
         raise FutbolError(f"no encuentro al equipo «{pedido}» en las ligas del plan gratuito")
-    partidos = _api(f"/teams/{eq['id']}/matches?status=SCHEDULED,TIMED&limit=3").get("matches", [])
-    if not partidos:
+    m = elegir(_api(f"/teams/{eq['id']}/matches?status=SCHEDULED,TIMED,IN_PLAY,PAUSED").get("matches", []))
+    if not m:
         raise FutbolError(f"no hay partidos programados del {eq['nombre']}")
-    m = partidos[0]
     local = m["homeTeam"]["id"] == eq["id"]
     rival = m["awayTeam" if local else "homeTeam"]
-    cuando = datetime.fromisoformat(m["utcDate"].replace("Z", "+00:00")).astimezone()
+    # TIMED = fecha y hora fijadas. SCHEDULED = solo el dia (la API pone 00:00 UTC): no es una hora real, y
+    # pasarla a la hora local cambiaria incluso el dia, asi que se usa el dia UTC tal cual.
+    hora_fija = m["status"] != "SCHEDULED"
+    cuando = _fecha(m).astimezone() if hora_fija else _fecha(m)
     return {"equipo": eq["nombre"], "rival": rival.get("shortName") or rival.get("name"), "local": local,
-            "cuando": cuando.replace(tzinfo=None), "competicion": m.get("competition", {}).get("name", "")}
+            "cuando": cuando.replace(tzinfo=None), "hora_fija": hora_fija,
+            "en_juego": m["status"] in ("IN_PLAY", "PAUSED"), "competicion": m.get("competition", {}).get("name", "")}
 
 
 def frase(p: dict) -> str:
     c, hoy = p["cuando"], datetime.now()
-    dias = (c.date() - hoy.date()).days
-    dia = "hoy" if dias == 0 else "mañana" if dias == 1 else f"el {DIAS[c.weekday()]} {c.day} de {MESES[c.month - 1]}"
     donde = "en casa" if p["local"] else "fuera"
     comp = f", por {p['competicion']}" if p["competicion"] else ""
-    return f"El {p['equipo']} juega {dia} a las {c:%H:%M} contra el {p['rival']}, {donde}{comp}."
+    if p.get("en_juego"):
+        return f"El {p['equipo']} está jugando ahora mismo contra el {p['rival']}, {donde}{comp}."
+    dias = (c.date() - hoy.date()).days
+    dia = "hoy" if dias == 0 else "mañana" if dias == 1 else f"el {DIAS[c.weekday()]} {c.day} de {MESES[c.month - 1]}"
+    hora = f"a las {c:%H:%M}" if p.get("hora_fija", True) else "(la hora aún no está confirmada)"
+    return f"El {p['equipo']} juega {dia} {hora} contra el {p['rival']}, {donde}{comp}."
 
 
 def main() -> None:

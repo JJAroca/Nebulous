@@ -637,7 +637,8 @@ def _info(texto: str, n: str, c: str, origen: str) -> str | None:
             return f"No pude consultar el partido: {exc}."
         _auditar(origen, "futbol", "verde", "ok", {"equipo": p["equipo"]})
         aviso = p["cuando"] - timedelta(minutes=30)
-        if aviso <= datetime.now():
+        # Sin hora confirmada (o ya en juego) no se ofrece recordatorio: avisaria a una hora inventada
+        if not p.get("hora_fija", True) or p.get("en_juego") or aviso <= datetime.now():
             return futbol.frase(p)
 
         def _recordar(p=p, aviso=aviso):
