@@ -31,7 +31,7 @@ API = "https://api.themoviedb.org/3"
 FUENTE = "Datos de TMDB"   # atribucion que piden sus condiciones de uso
 
 _OBRA = r"(?:(?:la|el|los|las)\s+)?(?:nueva\s+|nuevo\s+|proxima\s+|siguiente\s+)?" \
-        r"(?:pelicula|peli|serie|temporada(?:\s+\d+)?|estreno)?\s*(?:de\s+(?:la\s+|el\s+)?)?"
+        r"(?:(?P<tipo>pelicula|peli|serie|temporada)(?:\s+\d+)?|estreno)?\s*(?:de\s+(?:la\s+|el\s+)?)?"
 FRASE = re.compile(
     r"^(?:cuando|que dia|en que fecha|para cuando|que fecha)\s+(?:se\s+)?"
     r"(?:estrena|estrenan|sale|salen|llega|llegan|lanzan|se\s+lanza|vuelve|regresa)\s+"
@@ -133,16 +133,25 @@ def consultar(texto_normalizado: str, hoy: date | None = None) -> dict | None:
     if not q:
         return None
     codigo = pais()
+    tipo = m.group("tipo") or ""
+    solo = "tv" if serie or tipo in ("serie", "temporada") else "movie" if tipo in ("pelicula", "peli") else None
     res = [x for x in _api("/search/multi", query=pedido, language="es-ES", region=codigo).get("results", [])
-           if x.get("media_type") in ("movie", "tv") and (not serie or x["media_type"] == "tv")]
-    coinciden = [x for x in res if q in _normal(_titulo(x)) or q in _normal(x.get("original_title")
-                                                                              or x.get("original_name"))]
+           if x.get("media_type") in ("movie", "tv") and (not solo or x["media_type"] == solo)]
+    nombres = lambda x: (_normal(_titulo(x)), _normal(x.get("original_title") or x.get("original_name")))  # noqa: E731
+    coinciden = [x for x in res if any(q in nom for nom in nombres(x))]
     if not coinciden:
         return None
-    # Entre las que coinciden ("Avengers" son varias): la proxima en estrenarse; si no, la mas popular
-    futuras = sorted((x for x in coinciden if (d := _d(x.get("release_date") or x.get("first_air_date"))) and d >= hoy),
-                     key=lambda x: x.get("release_date") or x.get("first_air_date"))
-    obra = futuras[0] if futuras and not serie else max(coinciden[:8], key=lambda x: x.get("popularity", 0))
+    # Una serie con el titulo EXACTO manda ("Stranger Things", no su spin-off). Entre peliculas que coinciden
+    # ("Avengers" son varias): la proxima en estrenarse; si no hay, la mas popular.
+    exactas = [x for x in coinciden if x["media_type"] == "tv" and q in nombres(x)]
+    futuras = sorted((x for x in coinciden if x["media_type"] == "movie"
+                      and (d := _d(x.get("release_date"))) and d >= hoy), key=lambda x: x["release_date"])
+    if exactas:
+        obra = max(exactas, key=lambda x: x.get("popularity", 0))
+    elif futuras and not serie:
+        obra = futuras[0]
+    else:
+        obra = max(coinciden[:8], key=lambda x: x.get("popularity", 0))
     titulo = _titulo(obra)
     if obra["media_type"] == "movie":
         fecha, donde = _fecha_pais(obra["id"], codigo)
