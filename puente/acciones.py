@@ -561,8 +561,8 @@ def _resumir_busqueda(texto: str, q: str, noticias: bool, origen: str, llm) -> s
             respuesta = llm(busqueda.mensajes(texto, resultados))
         except Exception:  # noqa: BLE001  (modelo local apagado, p. ej. en modo gaming)
             respuesta = None
-    if not respuesta:   # sin modelo: el primer resultado tal cual
-        primero = resultados[0]
+    if not respuesta:   # sin modelo: el primer resultado tal cual (no el resumen de Tavily, que suele venir en ingles)
+        primero = next((r for r in resultados if not r.get("resumen")), resultados[0])
         respuesta = f"{primero.get('titulo', '')}. {(primero.get('texto') or '')[:300]}".strip(" .") + "."
     _auditar(origen, "busqueda", "verde", "ok", {"resultados": len(resultados)})
     return f"{respuesta.strip()} (Fuente: {fuentes}.)"

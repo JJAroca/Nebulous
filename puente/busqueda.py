@@ -22,6 +22,7 @@ DATO: el modelo solo lo resume; las acciones del PC no dependen de lo que diga.
 from __future__ import annotations
 
 import getpass
+import html
 import ipaddress
 import json
 import os
@@ -162,6 +163,12 @@ def _tavily_peticion(ruta: str, cuerpo: dict | None = None, timeout: int = 12) -
         return json.loads(r.read(MAX_PAGINA))
 
 
+def _limpio(texto: str) -> str:
+    """Fragmentos de Tavily: a veces traen HTML escapado (&lt;img...>) o markdown (# titulos)."""
+    texto = re.sub(r"<[^>]*>?", " ", html.unescape(texto))
+    return re.sub(r"\s+", " ", re.sub(r"(?m)^\s*#+\s*", "", texto)).strip()
+
+
 def _tavily(consulta: str, noticias: bool, n: int) -> list[dict]:
     if not tavily_configurado():
         raise _SinTavily("sin clave")
@@ -180,7 +187,7 @@ def _tavily(consulta: str, noticias: bool, n: int) -> list[dict]:
     except (OSError, ValueError) as e:
         raise _SinTavily(str(e)) from None
     _contar("tavily", int((datos.get("usage") or {}).get("credits") or 1))
-    res = [{"titulo": r.get("title", ""), "url": r.get("url", ""), "texto": r.get("content", ""),
+    res = [{"titulo": r.get("title", ""), "url": r.get("url", ""), "texto": _limpio(r.get("content") or ""),
             "fecha": r.get("published_date") or ""} for r in datos.get("results", [])]
     if datos.get("answer") and res:
         # Resumen del propio buscador: contexto extra para el modelo local (no cuenta como fuente citada)
