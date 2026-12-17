@@ -123,6 +123,59 @@ busqueda.sincronizar()
 c = busqueda.contador()
 ok("sincroniza el gasto real", c["usadas"] == 2 and llamadas[-1][0].endswith("/usage"), str(c))
 
+# --- Fechas calculadas por el codigo (el modelo de 4B no compara bien con "hoy")
+from datetime import date  # noqa: E402
+
+HOY = date(2026, 12, 17)
+f = busqueda.fechas_relativas([
+    ("GTA 6 llega el 19 de noviembre de 2026 a PS5", ""),
+    ("Grand Theft Auto VI is set to launch on November 19, 2026", ""),      # misma fecha: una sola vez
+    ("Verstappen ganó el 6 de diciembre", "Mon, 07 Dec 2026 10:00:00 GMT"),  # sin año: el de publicacion
+    ("Estreno: 18 December 2026; preventa 2026-12-17; PC el 24/03/2027", ""),
+    ("Sin año ni publicación: el 5 de enero", ""),
+    ("Fecha imposible 31 de febrero de 2026 y lejana 1 de enero de 1990", ""),
+], HOY)
+ok("fechas: pasado con cuánto", f[0] == "19 de noviembre de 2026: YA PASÓ (hace 28 días)", f[0])
+ok("fechas: inglés no se repite", sum("19 de noviembre" in x for x in f) == 1)
+ok("fechas: sin año usa publicación", "6 de diciembre de 2026: YA PASÓ (hace 11 días)" in f, str(f))
+ok("fechas: mañana, hoy, futura", "18 de diciembre de 2026: es MAÑANA" in f and "17 de diciembre de 2026: es HOY" in f
+   and "24 de marzo de 2027: es FUTURA (faltan unos 3 meses)" in f, str(f))
+ok("fechas: ignora sin año, imposibles y lejanas", len(f) == 5, str(f))
+p = busqueda.mensajes("¿cuándo sale gta 6?", [{"titulo": "GTA 6", "url": "https://x.com",
+                                              "texto": "Sale el 19 de noviembre de 2026."}], HOY)
+ok("prompt: hoy con día de la semana", "Hoy es jueves 17 de diciembre de 2026" in p[0]["content"])
+ok("prompt: nota de fechas", "19 de noviembre de 2026: YA PASÓ" in p[1]["content"])
+ok("prompt: sin fechas, sin nota", "YA COMPARADAS" not in busqueda.mensajes(
+    "x", [{"titulo": "a", "url": "", "texto": "nada"}], HOY)[1]["content"])
+
+# --- Revision de la respuesta: futuro + fecha pasada = incoherente
+mal = busqueda.fechas_pasadas_en_futuro(
+    "El próximo Mundial de fútbol se llevará a cabo del 11 de junio al 19 de julio de 2026.", HOY)
+ok("revisión: Mundial en futuro", mal == ["11 de junio de 2026", "19 de julio de 2026"], str(mal))
+ok("revisión: 'está programado' GTA", busqueda.fechas_pasadas_en_futuro(
+    "GTA VI está programado para el 19 de noviembre de 2026.", HOY) == ["19 de noviembre de 2026"])
+ok("revisión: pasado correcto", not busqueda.fechas_pasadas_en_futuro(
+    "GTA VI salió el 19 de noviembre de 2026, y se espera la versión de PC en marzo de 2027.", HOY))
+ok("revisión: futuro de verdad", not busqueda.fechas_pasadas_en_futuro(
+    "La película se estrenará el 18 de diciembre de 2026.", HOY))
+ok("revisión: sin fechas", not busqueda.fechas_pasadas_en_futuro("Será pronto, señor.", HOY))
+
+# Flujo completo en acciones: 1a respuesta mal -> correccion -> buena; y si sigue mal, aviso fijo
+modo.update(tavily="caido")
+acciones.SIMULAR = False
+acciones.AUDITORIA = tmp / "aud.jsonl"
+revisar_real = busqueda.fechas_pasadas_en_futuro
+busqueda.fechas_pasadas_en_futuro = lambda t, hoy=None: revisar_real(t, HOY)   # "hoy" fijo
+respuestas = iter(["El próximo Mundial será del 11 de junio al 19 de julio de 2026.",
+                   "El Mundial 2026 se celebró del 11 de junio al 19 de julio; no hay fecha del siguiente."])
+r = acciones._resumir_busqueda("cuando es el proximo mundial", "mundial fecha", True, "prueba",
+                               lambda m: next(respuestas))
+ok("acciones: se corrige", r.startswith("El Mundial 2026 se celebró"), r)
+r = acciones._resumir_busqueda("cuando es el proximo mundial", "mundial fecha", True, "prueba",
+                               lambda m: "El próximo Mundial será el 11 de junio de 2026.")
+ok("acciones: si sigue mal, aviso fijo", "Ojo, señor" in r and "11 de junio de 2026 ya pasó" in r, r)
+busqueda.fechas_pasadas_en_futuro = revisar_real
+
 # --- Por voz
 for frase in ("cuantas busquedas me quedan", "cuantas busquedas llevo este mes", "contador de busquedas"):
     resp = acciones.procesar(frase, origen="prueba") if hasattr(acciones, "procesar") else None

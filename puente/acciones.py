@@ -559,6 +559,15 @@ def _resumir_busqueda(texto: str, q: str, noticias: bool, origen: str, llm) -> s
     if llm:
         try:
             respuesta = llm(busqueda.mensajes(texto, resultados))
+            # Coherencia con hoy, revisada por el codigo: si cuenta en futuro algo que ya paso, una correccion
+            pasadas = busqueda.fechas_pasadas_en_futuro(respuesta or "")
+            if pasadas:
+                corregida = llm(busqueda.correccion(respuesta, pasadas))
+                if corregida and not busqueda.fechas_pasadas_en_futuro(corregida):
+                    respuesta = corregida
+                else:   # sigue mal: se avisa con una frase fija en vez de dar por buena una fecha vieja
+                    respuesta = (f"{(corregida or respuesta).strip().rstrip('.')}. Ojo, señor: según la fecha de hoy, "
+                                 f"el {' y el '.join(pasadas)} ya pasó.")
         except Exception:  # noqa: BLE001  (modelo local apagado, p. ej. en modo gaming)
             respuesta = None
     if not respuesta:   # sin modelo: el primer resultado tal cual (no el resumen de Tavily, que suele venir en ingles)
