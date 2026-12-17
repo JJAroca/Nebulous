@@ -11,6 +11,7 @@ from pathlib import Path
 tmp = Path(tempfile.mkdtemp(prefix="nebulous-info-"))
 os.environ.update(OJ_RECORDATORIOS=str(tmp / "rec.json"), OJ_FUTBOL=str(tmp / "futbol.dpapi"),
                   OJ_CONTACTOS=str(tmp / "c.dpapi"), OJ_CINE=str(tmp / "cine.dpapi"),
+                  OJ_TAVILY=str(tmp / "tavily.dpapi"), OJ_BUSQUEDAS=str(tmp / "busquedas.json"),
                   NEBULOUS_CONFIG=str(tmp / "nebulous.toml"))
 (tmp / "nebulous.toml").write_text('[ubicacion]\nciudad = "Ciudad de Prueba"\n[cine]\npais = "CL"\n', encoding="utf-8")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "puente"))

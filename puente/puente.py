@@ -281,6 +281,13 @@ def _estado_sistema() -> dict:
         ram["nebulous_gb"] = round(propio / 2**30, 1)
     except Exception:
         pass
+    busquedas = None
+    try:
+        import busqueda
+
+        busquedas = busqueda.contador()
+    except Exception:
+        pass
     consola = False
     try:
         with urllib.request.urlopen(f"http://{IP_PC}:8000/health", timeout=1):
@@ -288,7 +295,7 @@ def _estado_sistema() -> dict:
     except OSError:
         pass
     datos = {
-        "ollama": vivo, "modelos": modelos, "vram": vram, "gpu": gpu, "cpu": cpu, "ram": ram, "consola_web": consola,
+        "ollama": vivo, "modelos": modelos, "vram": vram, "gpu": gpu, "cpu": cpu, "ram": ram, "busquedas": busquedas, "consola_web": consola,
         "gaming": GAMING_STATE.exists(), "whisper_listo": _whisper is not None,
         "fuera_de_casa": TAILSCALE["url"] if TAILSCALE else None,
         "preparando": list(_preparando), "oido": _dispositivo_whisper(),

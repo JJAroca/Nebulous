@@ -77,7 +77,14 @@ Son unos 1,9 GB. Whisper pasa de 2,8 s a 0,6 s por frase. **Un `uv sync` en Open
   2. Guárdala cifrada (no se muestra al escribirla): `python puente\cine.py configurar`. Vale la «API Key» o el «API Read Access Token».
   3. Prueba: `python puente\cine.py avengers`. Las fechas son las de tu país (`[cine] pais = "CL"`, o la región de Windows).
 
-**Búsqueda en internet:** no hay que configurar nada. Es gratis y sin cuenta: `ddgs`, que ya viene con OpenJarvis, y de respaldo noticias RSS + Wikipedia. Opcional en `nebulous.toml`: `[busqueda] pais = "CL"` (noticias de tu país), `region = "es-es"` (ddgs) o `activa = false` ("busca…" abre el navegador).
+**Búsqueda en internet:** funciona sin configurar nada, gratis y sin cuenta: `ddgs`, que ya viene con OpenJarvis, y de respaldo noticias RSS + Wikipedia. Opcional en `nebulous.toml`: `[busqueda] pais = "CL"` (noticias de tu país), `region = "es-es"` (ddgs) o `activa = false` ("busca…" abre el navegador).
+
+Opcional, más estable: **Tavily** (plan gratis de 1.000 búsquedas al mes, sin tarjeta, se renueva el día 1; compruébalo en su página de precios antes de registrarte):
+1. Crea la cuenta en [app.tavily.com](https://app.tavily.com) y copia tu API key (empieza por `tvly-`).
+2. Guárdala cifrada, sin pegarla en ningún chat: `python puente\busqueda.py configurar`.
+3. Comprueba el gasto cuando quieras: `python puente\busqueda.py uso`, "¿cuántas búsquedas me quedan?" o el panel.
+
+Nebulous deja de usar Tavily al llegar a `[busqueda] tavily_limite` (1.000 por defecto) y sigue con los buscadores libres hasta el día 1. Para quitar la clave: `python puente\busqueda.py olvidar`.
 
 ## 6. Luces LED *(opcional, controladores ELK-BLEDOM/MELK)*
 

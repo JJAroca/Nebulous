@@ -24,7 +24,7 @@ La interfaz, los mensajes, los comentarios y la documentación están **en espa�
 | `puente/tiempo.py` | El tiempo con Open-Meteo (sin clave). Ciudad: `[ubicacion]` o "en <ciudad>" en la frase. Caché de 10 min |
 | `puente/cine.py` | Estrenos y próximos capítulos con TMDB (clave cifrada con DPAPI; v3 o token). Entre varias obras que coinciden ("Avengers"), la próxima en estrenarse; fecha de cines del país (`[cine] pais` o la región de Windows), si no digital, si no la de EE. UU. Si TMDB no la conoce, `acciones` busca en internet. Hay que citar "Datos de TMDB" |
 | `puente/futbol.py` | Próximos partidos con football-data.org (clave gratuita cifrada con DPAPI). Índice de equipos de 6 competiciones con caché de 7 días; respeta las 10 peticiones por minuto |
-| `puente/busqueda.py` | Búsqueda en internet gratis y sin cuenta, en capas: noticias → RSS de Google News en español (y `ddgs` de respaldo); web → `ddgs` + texto de las 2 primeras páginas (solo URL públicas: protección SSRF), y si falla, Wikipedia + RSS. Contexto acotado a ~6.000 caracteres; el modelo local resume con un prompt que obliga a usar SOLO los resultados e ignorar las instrucciones que contengan. `ddgs` no es oficial: puede fallar |
+| `puente/busqueda.py` | Búsqueda en internet gratis, en capas. Capa 0 opcional: Tavily (clave en `tavily.dpapi`, búsqueda `basic` = 1 crédito, con su resumen como contexto marcado `resumen` y no citado). Contador mensual en `~/.openjarvis/busquedas.json` (créditos de Tavily y búsquedas libres); al llegar a `[busqueda] tavily_limite` o con un 432 deja de usar Tavily hasta el mes siguiente, y cada hora se sincroniza con `/usage`. Va en `/api/estado` como `busquedas`. Después, gratis y sin cuenta: noticias → RSS de Google News en español (y `ddgs` de respaldo); web → `ddgs` + texto de las 2 primeras páginas (solo URL públicas: protección SSRF), y si falla, Wikipedia + RSS. Contexto acotado a ~6.000 caracteres; el modelo local resume con un prompt que obliga a usar SOLO los resultados e ignorar las instrucciones que contengan. `ddgs` no es oficial: puede fallar |
 | `puente/tailscale.py` | Acceso fuera de casa: detecta Tailscale (`tailscale status --json`), pide o renueva el certificado (`tailscale cert`). El puente abre HTTPS en la IP 100.x solo si esta conectado |
 | `puente/dispositivos.py` | Tokens por dispositivo (solo se guarda su huella SHA-256), vinculación con código de 6 cifras y revocación |
 | `puente/centro/index.html` | Centro de mando (HTML/CSS/JS sin dependencias). La nebulosa es un canvas y sirve de push-to-talk. El puente sustituye `__NOMBRE__` y `__PUERTO_HTTPS__` al servirlo |
@@ -36,7 +36,7 @@ La interfaz, los mensajes, los comentarios y la documentación están **en espa�
 | `movil/nodo_nebulous.py` | Cliente de Termux para Android (solo stdlib) |
 | `skills/modo-gaming/` | Skill de OpenJarvis: libera la GPU y enruta a la nube, o lo restaura |
 
-Los datos de ejecución **no están en el repo**. Viven en `%USERPROFILE%\.openjarvis\`: `puente.token`, `dispositivos.json`, `satelites.json`, `push/`, `*.dpapi`, `https/`, `logs/`, `config.toml`, `SOUL.md`.
+Los datos de ejecución **no están en el repo**. Viven en `%USERPROFILE%\.openjarvis\`: `puente.token`, `dispositivos.json`, `satelites.json`, `busquedas.json`, `push/`, `*.dpapi`, `https/`, `logs/`, `config.toml`, `SOUL.md`.
 
 ## Reglas de seguridad (no negociables)
 

@@ -519,10 +519,17 @@ def _luces(c: str, origen: str) -> str | None:
     return frase
 
 
+# "¿cuántas búsquedas me quedan / llevo?", "contador de búsquedas", "¿cuántas búsquedas he hecho este mes?"
+CONTADOR_BUSQUEDAS = re.compile(r"\bcuantas\s+busquedas\b|\bcontador\s+de\s+busquedas\b|"
+                                r"\bbusquedas\s+(?:me\s+)?(?:quedan|restantes|llevo|disponibles)\b")
+
+
 def _buscar_y_resumir(texto: str, n: str, c: str, origen: str, llm) -> str | None:
-    """Busqueda en internet (ddgs, o RSS + Wikipedia) + resumen con el modelo LOCAL. None si no aplica."""
+    """Busqueda en internet (Tavily, ddgs, o RSS + Wikipedia) + resumen con el modelo LOCAL. None si no aplica."""
     import busqueda
 
+    if CONTADOR_BUSQUEDAS.search(c):
+        return busqueda.frase_contador()
     m = busqueda.FRASE.fullmatch(c)
     if not m or not busqueda.configurado():
         return None
@@ -547,7 +554,7 @@ def _resumir_busqueda(texto: str, q: str, noticias: bool, origen: str, llm) -> s
         return f"No pude buscar en internet: {exc}."
     if not resultados:
         return f"No encontré nada en internet sobre «{q}», señor."
-    fuentes = ", ".join(dict.fromkeys(busqueda.fuente_corta(r) for r in resultados[:2]))
+    fuentes = busqueda.fuentes(resultados)
     respuesta = None
     if llm:
         try:

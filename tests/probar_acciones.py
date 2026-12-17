@@ -12,6 +12,8 @@ tmp = Path(tempfile.mkdtemp(prefix="nebulous-pruebas-"))
 os.environ["OJ_ACCIONES_SIMULAR"] = "1"
 os.environ["OJ_CONTACTOS"] = str(tmp / "contactos.dpapi")
 os.environ["OJ_SPOTIFY"] = str(tmp / "spotify.dpapi")
+os.environ["OJ_TAVILY"] = str(tmp / "tavily.dpapi")
+os.environ["OJ_BUSQUEDAS"] = str(tmp / "busquedas.json")
 (tmp / "nebulous.toml").write_text('[asistente]\nnombre = "Nebulous"\nvariantes_extra = ["jarvis"]\n'
                                    '[luces]\ndireccion = "00:00:00:00:00:00"\n', encoding="utf-8")
 os.environ["NEBULOUS_CONFIG"] = str(tmp / "nebulous.toml")

@@ -86,7 +86,7 @@
   .sistema { grid-area: sistema; } .actividad { grid-area: actividad; }
 
   /* Instrumentos: lectura grande y una aguja fina debajo (latón; granate si va al límite) */
-  .instrumentos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 22px; margin-bottom: 20px; }
+  .instrumentos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 22px; margin-bottom: 20px; }
   .instrumento b { display: block; font-weight: 300; font-size: 40px; line-height: 1; font-stretch: 75%;
                    font-variant-numeric: tabular-nums; }
   .instrumento b small { font-size: 18px; color: var(--pergamino-2); margin-left: 2px; }
@@ -278,6 +278,8 @@
       <div class="instrumento" id="ins-temp"><b>–<small>°C</small></b><span>Temp. gráfica</span><i></i></div>
       <div class="instrumento" id="ins-vram"><b>–<small>GB</small></b><span>Memoria gráfica</span><i></i></div>
       <div class="instrumento" id="ins-ram"><b>–<small>%</small></b><span id="ins-ram-txt">RAM del PC</span><i></i></div>
+      <div class="instrumento" id="ins-busq" title="Búsquedas en internet de este mes">
+        <b>–<small id="ins-busq-unidad"></small></b><span id="ins-busq-txt">Búsquedas del mes</span><i></i></div>
     </div>
     <h2 id="t-satelites">Satélites</h2>
     <div class="satelites" id="satelites"><span class="vacio">Ningún dispositivo ha hablado con el PC todavía.</span></div>
@@ -557,6 +559,18 @@
     instrumento("ins-ram", e.ram?.uso, e.ram?.uso, e.ram?.uso >= 90);
     $("ins-ram-txt").textContent = e.ram?.nebulous_gb != null
       ? `RAM del PC · ${NOMBRE_ASIS} ${String(e.ram.nebulous_gb).replace(".", ",")} GB` : "RAM del PC";
+    // Busquedas: con Tavily, creditos usados de los del mes; sin Tavily, las de los buscadores libres (sin limite)
+    const bq = e.busquedas;
+    if (bq?.tavily) {
+      instrumento("ins-busq", bq.usadas, (bq.usadas / bq.limite) * 100, bq.quedan <= bq.limite * 0.1);
+      $("ins-busq-unidad").textContent = `/${bq.limite}`;
+      $("ins-busq-txt").textContent = bq.quedan ? `Búsquedas · quedan ${bq.quedan}` : "Búsquedas · sin Tavily hasta el 1";
+    } else {
+      instrumento("ins-busq", bq?.gratis, null, false);
+      $("ins-busq-txt").textContent = "Búsquedas del mes · libres";
+    }
+    if (bq) $("ins-busq").title = `Tavily: ${bq.tavily ? bq.usadas + " de " + bq.limite : "no configurado"}` +
+      ` · buscadores libres: ${bq.gratis}`;
   }
 
   // ---------- Satelites ----------

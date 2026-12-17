@@ -50,10 +50,11 @@ Qué se hizo, en qué orden y **por qué**. Útil para personas y para herramien
 | 01-12 | **Recordatorios: más formas de pedirlos, campanilla y voz** | "Haz un recordatorio dentro de un minuto" no se reconocía: iba al modelo, que contestaba como si lo hubiera creado. Ahora se aceptan haz/pon/crea/programa + recordatorio/alarma y "dentro de"; si falta la hora, se pregunta. Al vencer suena una campanilla y luego "Señor, recordatorio: …", en el PC y en el panel |
 | 01-12 | **Fútbol: el próximo partido de verdad** | Con `limit=3`, football-data.org devuelve los ÚLTIMOS partidos de la temporada: en diciembre decía que el Barça jugaba en mayo. Ahora se piden todos y se ordenan por fecha; el partido en juego va primero. Los `SCHEDULED` (solo día, hora 00:00 UTC) se dan como "hora por confirmar" y sin ofrecer recordatorio. Probado: Barça–Atleti, mañana a las 17:30 de Chile |
 | 01-12 | **Eventos: cine y series (TMDB), "¿cuándo es…?" y fechas concretas** | Películas y series con TMDB (gratis para uso personal): fecha exacta de tu país y oferta de recordatorio. El resto de "¿cuándo es/sale…?" busca **noticias** recientes (la web general daba primero Wikipedia, sin la fecha) y no ofrece recordatorio: la web puede dar fechas viejas o de otro país. Los recordatorios entienden "el 18 de diciembre", "el 24/12" y "el día 15" |
+| 17-12 | **Búsqueda con Tavily (opcional) y contador de búsquedas** | `ddgs` no es oficial y a veces devuelve "No results found". Tavily es una API pensada para asistentes; su plan gratis da 1.000 créditos al mes, **no pide tarjeta** y se renueva el día 1 (comprobado el 17-12-2026). Va primero si hay clave; un contador local deja de usarla al llegar al límite, así nunca se pasa, y entonces sigue con `ddgs` y RSS. El panel y "¿cuántas búsquedas me quedan?" muestran el gasto del mes. **Descartados:** Brave Search API (pide tarjeta) y Exa (cupo gratis menos claro) |
 
 ## Pendiente
 
-- Búsqueda general gratuita (por ejemplo SearXNG autoalojado más el modelo local para resumir).
+- SearXNG autoalojado como buscador sin límites, si algún día hay Docker.
 - Avisos de recordatorios en el móvil aunque el panel esté cerrado (por ejemplo ntfy, libre y autoalojable).
 - Capa de cifrado propia encima de Tailscale, con claves acordadas al vincular el dispositivo (ChaCha20-Poly1305).
 - Conector con las CLI oficiales de Claude y Gemini (búsqueda web y código complejo).
